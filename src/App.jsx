@@ -21,6 +21,7 @@ import { AccountPage } from './pages/AccountPage';
 import { LoginPage } from './pages/LoginPage';
 import { AdminLayout } from './components/AdminLayout';
 import { RouteScroll } from './components/RouteScroll';
+import { AuthLinkPage } from './pages/AuthLinkPage';
 const BusinessLayout = () => <ShopProvider>
   <div className="mn-store-wrapper" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
     <Navbar /><StoreStatus /><WishlistDrawer /><CartDrawer /><PincodeModal /><AuthModal /><Toast />
@@ -29,26 +30,27 @@ const BusinessLayout = () => <ShopProvider>
 </ShopProvider>;
 export default function App() {
   return <Suspense fallback={<p className="auth-loading" role="status">Loading page...</p>}><RouteScroll /><Routes>
+    <Route path="/auth-link" element={<AuthLinkPage />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/forgot-password" element={<RecoveryPage />} />
     <Route path="/reset-password" element={<RecoveryPage />} />
     <Route path="/register" element={<LoginPage />} />
     <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-    <Route element={<ProtectedRoute />}>
+    <Route element={<ProtectedRoute customerOnly allowGuest />}>
       <Route element={<BusinessLayout />}>
-        <Route element={<ProtectedRoute customerOnly />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/shop" element={<ShopPage />} />
-          <Route path="/product/:id" element={<ProductDetailPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/shop" element={<ShopPage />} />
+        <Route path="/product/:id" element={<ProductDetailPage />} />
+        <Route element={<ProtectedRoute />}>
           <Route path="/account" element={<AccountPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
         </Route>
       </Route>
-      <Route element={<ProtectedRoute adminOnly />}>
-        <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/operations" element={<AdminOperations />} />
-        </Route>
+    </Route>
+    <Route element={<ProtectedRoute adminOnly />}>
+      <Route element={<AdminLayout />}>
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/operations" element={<AdminOperations />} />
       </Route>
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

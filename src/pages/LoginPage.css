@@ -37,6 +37,9 @@
 .auth-form-footer { margin-top: 30px; font-size: 10px; color: #6b5548; text-align: center; }
 .auth-message { padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
 .auth-error { background: #fff0ef; color: #9c2727; border: 1px solid #f3cccc; }
+.auth-field-error { color: #9c2727; font-size: 0.84rem; margin: 0.4rem 0 0; }
+.auth-card input[aria-invalid="true"] { border-color: #9c2727; }
+.auth-card form > .auth-message { margin: 0.75rem 0; }
 .auth-notice { background: #edf2eb; color: #344b35; border: 1px solid #cad8c5; }
 .auth-mobile-brand { display: none; }
 .auth-loading { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fcf9f2; color: #344b35; }

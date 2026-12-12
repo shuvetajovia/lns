@@ -26,6 +26,7 @@ const ProductDetails = () => {
     isInWishlist,
     deliveryPincode,
     pincodeDistrict,
+    isPincodeValid,
     setIsPincodeModalOpen,
     setIsCartOpen
   } = useShop();
@@ -357,7 +358,7 @@ const ProductDetails = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <Truck size={20} color="#722f37" />
                 <div style={{ fontSize: '0.84rem', color: 'var(--color-deep-brown)' }}>
-                  Dispatch to <strong>{pincodeDistrict} ({deliveryPincode})</strong> in 24-48 hrs.
+                  {isPincodeValid ? <>Delivery available in <strong>{pincodeDistrict} ({deliveryPincode})</strong>.</> : 'Check delivery availability for your PIN code.'}
                 </div>
               </div>
               <button

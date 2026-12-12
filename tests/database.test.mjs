@@ -49,7 +49,17 @@ test('database migrations enforce roles, ownership, cancellation, stock and subs
   assert.equal((await as(other,`SELECT count(*)::int AS n FROM public.newsletter_subscriptions`)).rows[0].n,0);
   await as(customer,`SELECT public.unsubscribe_store_newsletter()`);
   assert.equal((await db.query('SELECT active FROM public.newsletter_subscriptions')).rows[0].active,false);
+  const catalogMigration = await readFile(new URL('../sql/query 7 v1.sql',import.meta.url),'utf8');
+  await db.exec(catalogMigration);
+  await db.exec(catalogMigration);
+  await db.exec("INSERT INTO public.areas(district,is_active) VALUES ('Chennai',true),('Erode',false)");
+  await assert.rejects(as(admin,`INSERT INTO public.products(id,name,price,category,category_id,image)
+    VALUES(2,'  rIce  ',210,'Rice','rice','https://example.com/rice.jpg')`), /already exists/);
   await db.exec('SET ROLE anon');
+  assert.equal((await db.query('SELECT name FROM public.products')).rows[0].name, 'Rice');
+  assert.deepEqual((await db.query('SELECT district FROM public.areas')).rows, [{district:'Chennai'}]);
+  await assert.rejects(db.query('UPDATE public.products SET stock=0'),/permission denied/);
+  await assert.rejects(db.query('SELECT * FROM public.profiles'),/permission denied/);
   await assert.rejects(db.query('SELECT * FROM public.orders'),/permission denied/);
   await db.exec('RESET ROLE');
   await assert.rejects(db.exec(`INSERT INTO public.orders(id,user_id,customer_name,customer_phone,items,total) VALUES('MN-EMPTY','${customer}','Customer','9876543210',null,1)`),/must contain products/);

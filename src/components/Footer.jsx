@@ -11,7 +11,7 @@ import { CloudService } from '../CloudService';
 import { useShop } from '../context/ShopContext';
 
 export const Footer = () => {
-  const { showToast } = useShop();
+  const { showToast, user } = useShop();
   const [email, setEmail] = useState("");
 
   const [subscribing, setSubscribing] = useState(false);
@@ -182,13 +182,8 @@ export const Footer = () => {
               </li>
               <li>
                 <span className="mn-footer-link" style={{ cursor: 'default' }}>
-                  24-48 Hr District Delivery
+                  Delivery to selected Tamil Nadu districts
                 </span>
-              </li>
-              <li>
-                <Link to="/admin" className="mn-footer-link" style={{ color: 'var(--color-gold-light)', fontWeight: 700 }}>
-                  ⚙️ Admin Portal (Stock & Inventory)
-                </Link>
               </li>
             </ul>
           </div>
@@ -198,10 +193,10 @@ export const Footer = () => {
             <h4 className="mn-footer-col-title">The Royal Circle</h4>
             <div className="mn-footer-newsletter-box">
               <p style={{ fontSize: '0.86rem', color: 'var(--color-ivory-light)', marginBottom: '1rem', lineHeight: 1.5 }}>
-                Receive seasonal Ayurvedic harvest chronicles, traditional recipe scrolls, and an immediate 10% privilege on your first order.
+                Save your newsletter preference.
               </p>
 
-              <form onSubmit={handleNewsletterSubmit} aria-busy={subscribing} style={{ display: 'flex', gap: '6px' }}>
+              {user.loggedIn ? <form onSubmit={handleNewsletterSubmit} aria-busy={subscribing} style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type="email"
                   placeholder="Enter your email address..."
@@ -234,7 +229,7 @@ export const Footer = () => {
                 >
                   {subscribing ? 'Saving...' : 'Join'}
                 </button>
-              </form>
+              </form> : <Link to="/account" className="mn-footer-link">Sign in to manage your preference</Link>}
             </div>
 
             {/* Purity Assurance Badges */}
@@ -252,32 +247,13 @@ export const Footer = () => {
 
         </div>
 
-        {/* Bottom Bar: Copyright & Verified Razorpay Payment Badges */}
+        {/* Footer copyright and checkout availability */}
         <div className="mn-footer-bottom">
           <div>
             © {new Date().getFullYear()} Mother Nature Store • Rooted in Ancient Ayurveda. All rights reserved.
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--color-gold-light)', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <ShieldCheck size={15} /> 100% Secure Checkout via <strong>Razorpay</strong>
-            </span>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {["UPI", "Cards", "NetBanking", "COD"].map(tag => (
-                <span key={tag} style={{
-                  background: 'rgba(255,255,255,0.1)',
-                  border: '1px solid rgba(197, 161, 91, 0.3)',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  fontSize: '0.72rem',
-                  fontWeight: 600,
-                  color: 'var(--color-ivory-light)'
-                }}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
+          <p>Online payments are currently unavailable.</p>
         </div>
 
       </div>

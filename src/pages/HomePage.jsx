@@ -394,7 +394,7 @@ export const HomePage = () => {
                   Verify Tamil Nadu Direct Harvest Delivery
                 </h3>
                 <p style={{ fontSize: '0.88rem', color: 'var(--color-brown-muted)' }}>
-                  Fresh farm dispatch from Kanchipuram to all 38 districts with 24-48 hr expedited couriers.
+                  Enter your PIN code to check whether delivery is available in your district.
                 </p>
               </div>
             </div>
@@ -455,9 +455,9 @@ export const HomePage = () => {
               <div className="mn-trust-card-icon">
                 <Lock size={26} />
               </div>
-              <h4 className="mn-trust-card-title">Secure Razorpay Payments</h4>
+              <h4 className="mn-trust-card-title">Online payments unavailable</h4>
               <p className="mn-trust-card-desc">
-                Bank-grade 256-bit SSL encrypted checkout accepting UPI, Credit/Debit cards, and NetBanking.
+                You can browse products, build a cart, and save your delivery details.
               </p>
             </div>
           </div>

@@ -16,8 +16,8 @@ const readStorage = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
 const CustomerShopProvider = ({ children }) => {
-  const { authUser } = useAuth();
-  const storageKey = (kind) => `mn_${kind}_${authUser.id}`;
+  const { authUser, isAdmin } = useAuth();
+  const storageKey = (kind) => `mn_${kind}_${authUser?.id || 'guest'}`;
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const [areas, setAreas] = useState([]);
@@ -31,7 +31,7 @@ const CustomerShopProvider = ({ children }) => {
     try { const value = await CloudService.getProfile(authUser.id); setProfile(value); setProfileError(''); }
     catch (error) { setProfileError(error.message); }
   };
-  useEffect(() => { refreshProfile(); refreshAreas().catch(() => {}); }, []);
+  useEffect(() => { if (authUser) refreshProfile(); refreshAreas().catch(() => {}); }, []);
   // Products
   const [products, setProducts] = useState([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
@@ -126,6 +126,24 @@ const CustomerShopProvider = ({ children }) => {
       return [];
     }
   });
+  const guestCart = useRef(authUser && !isAdmin ? readStorage('mn_cart_guest', []) : []);
+  useEffect(() => {
+    if (isLoadingProducts || catalogError || !guestCart.current.length) return;
+    const pending = guestCart.current;
+    guestCart.current = [];
+    const merged = pending.reduce((next, item) => {
+      const product = products.find(row => row.id === item.id);
+      if (!product || product.isOutOfStock || product.stock <= 0) return next;
+      const variant = product.variants.find(row => row.weight === item.variantWeight);
+      if (!variant && item.variantWeight !== product.weight) return next;
+      try { return addCartItem(next, product, item.qty, variant); } catch { return next; }
+    }, cart);
+    setCart(merged);
+    try {
+      localStorage.setItem(storageKey('cart'), JSON.stringify(merged));
+      localStorage.removeItem('mn_cart_guest');
+    } catch { /* Keep the merged cart in memory. */ }
+  }, [isLoadingProducts, catalogError, products, cart]);
 
   // Wishlist State
   const [wishlist, setWishlist] = useState(() => {
@@ -182,7 +200,7 @@ const CustomerShopProvider = ({ children }) => {
         setPincodeDistrict(formatted);
         setIsPincodeValid(true);
         try { localStorage.setItem(storageKey('pincode'), JSON.stringify(clean)); } catch { /* Storage may be unavailable in private browsing. */ }
-        return { valid: true, district: formatted, message: `Delivery available to ${formatted} in 24-48 hours!` };
+        return { valid: true, district: formatted, message: `Delivery available in ${formatted}.` };
       } else {
         setIsPincodeValid(false);
         return { valid: false, message: "We currently deliver exclusively across Tamil Nadu. Please check your pincode." };

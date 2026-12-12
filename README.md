@@ -33,7 +33,7 @@ They preserve products, orders and users. Query 3 closes direct browser order wr
 secures role checks, adds newsletter consent and cancellation requests, and enforces
 owner-only order transitions with atomic inventory restoration.
 
-**Fresh database:** run `sql/setup-safe.sql`, query 2 and query 3 in order. All signups
+**Fresh database:** run `sql/setup-safe.sql`, queries 2 through 6, and `sql/query 7 v1.sql` in order. All signups
 start as customers. To assign the store owner, copy the intended user's UUID from
 Supabase Authentication and run the following in the privileged SQL Editor after
 replacing the placeholder. This also supports transferring ownership.
@@ -66,6 +66,9 @@ been recorded through a trusted server process. Payment/refund integration is de
 
 ## Accounts and customer flows
 
+- `/#/`, `/#/shop` and product pages are available to guests after query 7 is applied.
+- Checkout and account pages require sign-in. Guest cart items move into the signed-in
+  cart using current products, variant sizes and available stock.
 - `/#/login`: one login; only `is_store_admin()` on the server determines the owner.
 - `/#/register`: customer-only signup, with confirmation when enabled in Supabase.
 - `/#/forgot-password`: password reset or confirmation-email resend.
@@ -80,8 +83,8 @@ actual website/base path. Configure SMTP in Supabase for reliable production aut
 Newsletter consent is stored per verified account, with unsubscribe in the account page;
 newsletter campaign delivery requires an email provider and is not simulated.
 
-Carts and wishlists are stored by account ID; legacy shared storage is deliberately not
-imported. Profile/address data is stored in `profiles`. Empty/offline catalogue states
+Carts and wishlists use browser storage scoped to the account ID or the guest cart.
+Profile/address data is stored in `profiles`. Empty/offline catalogue states
 never substitute sample inventory. Active admin districts and the bundled Tamil Nadu
 pincode subset govern delivery checks. Checkout saves valid addresses and preserves carts,
 but never submits an order while payment processing is unavailable.
@@ -144,15 +147,47 @@ In Supabase Dashboard > Authentication > URL Configuration, set **Site URL** to
 If deploying to another domain or a GitHub Pages subdirectory, use that actual URL
 including its base path in both settings and in `VITE_SITE_URL` before building.
 The checked-in TOML documents the current production domain; editing it alone does
-not change hosted Supabase settings. Do not use a `/#/` route as the email callback:
-Supabase consumes the auth callback before the HashRouter handles navigation.
+not change hosted Supabase settings. Use the base URL without a hash route in
+Supabase URL Configuration. The email templates append the verification route.
 
-Apply the confirmation and recovery HTML from `supabase/templates/` to the hosted
-email templates. Keep `{{ .ConfirmationURL }}` as the link target. Configure SMTP,
-then request **fresh** signup and recovery emails; old links may still contain the
-old localhost redirect. Test both from a signed-out browser. Recovery should open
-Set your password; confirmation should allow signing in to the storefront.
-Reference: https://supabase.com/docs/guides/auth/redirect-urls
+Deploy the frontend with the `/#/auth-link` route, then paste
+`supabase/templates/confirmation-v2.html` into **Confirm signup** and
+`supabase/templates/recovery-v2.html` into **Reset password** in the Supabase
+email template editor. The new templates use the configured
+Site URL and a one-time token hash. Enable email confirmation, configure SMTP and
+request **fresh** emails. Verify both from a different, signed-out browser. The
+email link opens a screen that asks the user to confirm the action. Recovery reaches
+Set your password, and confirmation displays a verified message. Reused or expired
+links display account-help options. The older redirect-based links depend on the
+configured allowed redirect URL and can retain the original localhost address.
+
+[Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+
+### Enable login abuse protection
+
+Configure hCaptcha and Auth rate limits in the hosted Supabase project. Set
+`VITE_HCAPTCHA_SITE_KEY` to the public hCaptcha key and rebuild both renderers for
+the same project. Store the CAPTCHA secret in the Supabase dashboard. Verify that
+sign-in, registration, email resend and recovery work with the challenge enabled.
+Supabase enforces the request limits and challenge verification.
+
+The app signs out idle customers after 30 minutes and admins after 15 minutes by
+default. Adjust the browser intervals through `VITE_CUSTOMER_IDLE_MINUTES` and
+`VITE_ADMIN_IDLE_MINUTES`. Configure the hosted session limits separately when
+they must also be enforced by the Auth service. Closing a tab preserves the
+session until the inactivity limit is reached, allowing refresh and parallel tabs.
+
+[Supabase CAPTCHA setup](https://supabase.com/docs/guides/auth/auth-captcha) · [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits) · [Hosted session limits](https://supabase.com/docs/guides/auth/sessions)
+
+### Apply the catalogue migration
+
+Paste the full contents of `sql/query 7 v1.sql` into the Supabase SQL Editor
+and run it after query 6, before deploying guest browsing. Guests can
+read products and active delivery zones. Existing account and order permissions
+continue to apply. The migration rejects duplicate product names on new products
+and renames, ignoring case and outer spaces. Existing catalogue rows are preserved.
+Use approved product photos in the catalogue. The storefront displays a placeholder
+when a product lacks a working image.
 
 ### Enable mobile OTP verification
 

@@ -17,6 +17,7 @@ try {
   });
   browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined) });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.route(/^https:\/\/(?:fonts\.(?:googleapis|gstatic)\.com|images\.unsplash\.com)\//, route => route.abort());
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   let admin = false;
@@ -51,12 +52,21 @@ try {
   });
   const open = async path => { await page.goto(`http://127.0.0.1:5183/#${path}`); };
   const waitPath = async path => { await page.waitForURL(url => url.hash === `#${path}`); };
-  for (const path of ['/', '/shop?cat=heritage-rice', '/product/1', '/checkout', '/admin']) {
+  for (const path of ['/checkout', '/account', '/admin']) {
     await open(path); await waitPath('/login');
+    await page.getByRole('navigation', { name: 'Account access' }).waitFor();
     assert.equal(await page.getByRole('navigation', { name: 'Account access' }).count(), 1);
     assert.equal(await page.locator('.mn-store-wrapper').count(), 0);
   }
-  console.log('PASS signed-out deep links require login, without exposing the store layout');
+  await open('/shop');
+  await page.locator('.mn-product-card').first().waitFor();
+  assert.equal(await page.getByTitle('Shopping Cart').count(), 1);
+  await open('/login');
+  console.log('PASS guests can browse the catalogue and protected deep links require login');
+  await open('/product/1');
+  await page.getByRole('button', { name: 'Instant Checkout', exact: true }).click();
+  await waitPath('/login');
+  await page.getByRole('navigation', { name: 'Account access' }).waitFor();
   await page.getByLabel('Email address').fill('customer@example.com');
   await page.getByLabel('Password', { exact: true }).fill('incorrect');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -65,7 +75,9 @@ try {
   console.log('PASS invalid credentials stay on login');
   await page.getByLabel('Password', { exact: true }).fill('test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await waitPath('/');
+  await waitPath('/checkout');
+  await page.getByRole('button', { name: 'Save address & review' }).waitFor();
+  console.log('PASS guest cart survives sign-in and the customer returns to checkout');
   await open('/admin'); await waitPath('/');
   console.log('PASS customer goes to store and cannot enter admin, even with forged user_metadata.role');
   await page.getByTitle('Royal Sanctuary Account').click();
@@ -86,8 +98,15 @@ try {
   await waitPath('/login');
   await open('/register');
   await page.getByLabel('Full name').fill('Test Patron');
+  await page.getByLabel('Full name').fill('12345');
+  await page.getByLabel('Mobile number').fill('abc');
+  await page.getByLabel('Email address').fill('new..person@example.com');
+  await page.getByRole('button', { name: 'Create customer account' }).click();
+  await page.getByText('Enter a valid name.',{exact:true}).first().waitFor();
+  assert.equal(signupPayload, undefined);
+  await page.getByLabel('Full name').fill('Test Patron');
   await page.getByLabel('Mobile number').fill('9876543210');
-  await page.getByLabel('Email address').fill('new@example.com');
+  await page.getByLabel('Email address').fill('New+Test@mail.Example.com');
   await page.getByLabel('Password', { exact: true }).fill('test-password');
   await page.getByLabel('Confirm password').fill('different-password');
   await page.getByRole('button', { name: 'Create customer account' }).click();
@@ -97,6 +116,7 @@ try {
   await page.getByRole('button', { name: 'Create customer account' }).click();
   await page.getByRole('status').filter({ hasText: 'Check your email' }).waitFor();
   assert.equal(signupPayload.data.role, undefined);
+  assert.equal(signupPayload.email, 'new+test@mail.example.com');
   assert.equal(page.url().split('#')[1], '/register');
   console.log('PASS registration validates confirmation and handles email verification without granting admin');
   signupSession = true;

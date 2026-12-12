@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useLocation, Navigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AuthCaptcha, captchaSiteKey } from '../components/AuthCaptcha';
 import './LoginPage.css';
 export const RecoveryPage = () => {
-  const { authUser, authLoading, sendPasswordReset, resendConfirmation, updatePassword, signOut } = useAuth();
+  const { authUser, authLoading, recovering, sendPasswordReset, resendConfirmation, updatePassword, signOut } = useAuth();
   const reset = useLocation().pathname === '/reset-password';
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -13,8 +15,14 @@ export const RecoveryPage = () => {
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(false);
   const [action, setAction] = useState('reset');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   if (authLoading) return <div className="auth-loading" role="status">Checking your account...</div>;
-  if (reset && !authUser && !finished) return <Navigate to="/forgot-password" replace />;
+  if (reset && (!authUser || !recovering) && !finished) return <div className="auth-form-panel"><div className="auth-card">
+    <h1>Password reset link required</h1>
+    <p role="alert">Open a fresh password reset link from your email.</p>
+    <Link to="/forgot-password">Request a new link</Link>
+  </div></div>;
   const submit = async e => {
     e.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
@@ -23,10 +31,21 @@ export const RecoveryPage = () => {
         await updatePassword(password); setFinished(true); await signOut();
         setMessage('Password updated. Please sign in again.');
       } else {
-        await (action === 'reset' ? sendPasswordReset(email) : resendConfirmation(email));
+        if (captchaSiteKey && !captchaToken) throw new Error('Complete the security check before continuing.');
+        await (action === 'reset' ? sendPasswordReset(email, captchaToken) : resendConfirmation(email, captchaToken));
         setMessage('If your email is eligible, a link has been sent. Check your inbox and spam folder.');
       }
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) { setError(err.status === 429 ? 'Too many email requests. Wait before trying again.' : err.message); }
+    finally {
+      setBusy(false);
+      if (captchaToken) { setCaptchaToken(''); setCaptchaAttempt(value => value + 1); }
+    }
+  };
+  const cancelReset = async () => {
+    setBusy(true);
+    try { await signOut(); navigate('/login', { replace: true }); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   };
   return <div className="auth-form-panel" style={{ minHeight: '100dvh' }}><div className="auth-card">
     <h1>{reset ? 'Set your password' : 'Account help'}</h1>
@@ -38,8 +57,10 @@ export const RecoveryPage = () => {
         <label htmlFor="confirm-password">Confirm password</label><input id="confirm-password" type="password" autoComplete="new-password" required value={confirm} onChange={e => setConfirm(e.target.value)} /></> : <>
         <label htmlFor="help-email">Email address</label><input id="help-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
         <label htmlFor="help-action">I need to</label><select id="help-action" value={action} onChange={e => setAction(e.target.value)}><option value="reset">Reset my password</option><option value="confirm">Confirm my email</option></select></>}
+      {!reset && <AuthCaptcha onToken={setCaptchaToken} attempt={captchaAttempt} />}
       <button className="auth-submit" disabled={busy}>{busy ? 'Please wait...' : reset ? 'Update password' : 'Send email'}</button>
     </fieldset></form>}
-    <p className="auth-footnote"><Link to="/login">Back to sign in</Link></p>
+    {(!reset || finished) && <p className="auth-footnote"><Link to="/login">Back to sign in</Link></p>}
+    {reset && !finished && <p className="auth-footnote"><button type="button" onClick={cancelReset} disabled={busy}>Cancel password reset</button></p>}
   </div></div>;
 };

@@ -17,6 +17,7 @@ try {
   });
   browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined) });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.route(/^https:\/\/(?:fonts\.(?:googleapis|gstatic)\.com|images\.unsplash\.com)\//, route => route.abort());
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   let admin = false;

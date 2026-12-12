@@ -1155,6 +1155,7 @@ export const AdminPage = () => {
       {(isAddModalOpen || editingProduct) && (
         <ProductFormModal
           product={editingProduct}
+          products={products}
           categories={categories}
           onClose={() => {
             setIsAddModalOpen(false);
@@ -1177,7 +1178,7 @@ export const AdminPage = () => {
 };
 
 // Sub-component: Add / Edit Product Modal
-const ProductFormModal = ({ product, categories, onClose, onSave }) => {
+const ProductFormModal = ({ product, products, categories, onClose, onSave }) => {
   const [formData, setFormData] = useState(product || {
     name: '',
     tamilName: '',
@@ -1188,7 +1189,7 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
     categoryId: 'heritage-rice',
     weight: '500g',
     stock: 30,
-    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=800',
+    image: '',
     shortDesc: '',
     description: '',
     isBestSeller: false,
@@ -1199,15 +1200,37 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return alert("Product name is required");
+    if (isSubmitting) return;
+    const name = formData.name.trim();
+    const weight = formData.weight.trim();
+    const image = (formData.image || '').trim();
+    if (name.length < 2 || name.length > 120 || /[<>]/.test(name)) {
+      return setSaveError('Enter a product name between 2 and 120 characters without HTML tags.');
+    }
+    if (name.toLowerCase() !== product?.name.trim().toLowerCase() &&
+        products.some(row => row.id !== product?.id && row.name.trim().toLowerCase() === name.toLowerCase())) {
+      return setSaveError('A product with this name already exists.');
+    }
+    if (weight !== product?.weight && (!/^[0-9]+(?:\.[0-9]+)?\s*(?:mg|g|kg|ml|l)$/i.test(weight) || parseFloat(weight) <= 0)) {
+      return setSaveError('Enter a positive weight or volume such as 500g, 1kg, or 250ml.');
+    }
+    if (image !== product?.image && (!/^https?:\/\//i.test(image) || !URL.canParse(image))) {
+      return setSaveError('Enter a valid HTTP or HTTPS product image URL.');
+    }
+    const price = Number(formData.price);
+    const oldPrice = Number(formData.oldPrice);
+    const stock = Number(formData.stock);
+    setSaveError('');
     setIsSubmitting(true);
     try {
-      await onSave(formData);
-    } catch {
-      // toast shown in context
+      await onSave({ ...formData, name, weight, image, price, oldPrice, stock, description: formData.description.trim() });
+    } catch (error) {
+      setSaveError(error.code === '23505' ? 'A product with this name already exists.' :
+        `Could not save the product. ${error.message || 'Check your connection and try again.'}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -1255,16 +1278,17 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
         </div>
 
         {/* Modal Body Form */}
-        <form className="mn-admin-product-form" onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '1.6rem', flex: 1 }}>
+        <form className="mn-admin-product-form" onSubmit={handleSubmit} onChange={() => setSaveError('')} style={{ overflowY: 'auto', padding: '1.6rem', flex: 1 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.2rem' }}>
 
             {/* English Name */}
             <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
+              <label htmlFor="admin-product-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
                 Product Name (English)*
               </label>
               <input
                 type="text"
+                id="admin-product-name"
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -1326,11 +1350,12 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
 
             {/* Default Weight / Volume */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
+              <label htmlFor="admin-product-weight" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
                 Volume / Weight*
               </label>
               <input
                 type="text"
+                id="admin-product-weight"
                 required
                 value={formData.weight}
                 onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
@@ -1347,9 +1372,11 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
               <input
                 type="number"
                 required
-                min="0"
+                min="0.01"
+                max="99999999.99"
+                step="0.01"
                 value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) || 0 })}
+                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                 style={{ width: '100%', padding: '0.6rem 0.9rem', border: '1.5px solid var(--border-gold)', borderRadius: 'var(--radius-sm)' }}
               />
             </div>
@@ -1362,22 +1389,28 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
               <input
                 type="number"
                 min="0"
+                max="99999999.99"
+                step="0.01"
                 value={formData.oldPrice}
-                onChange={(e) => setFormData({ ...formData, oldPrice: Number(e.target.value) || 0 })}
+                onChange={(e) => setFormData({ ...formData, oldPrice: e.target.value })}
                 style={{ width: '100%', padding: '0.6rem 0.9rem', border: '1.5px solid var(--border-gold)', borderRadius: 'var(--radius-sm)' }}
               />
             </div>
 
             {/* Initial Stock */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
+              <label htmlFor="admin-product-stock" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '4px' }}>
                 Initial Stock Units*
               </label>
               <input
                 type="number"
+                id="admin-product-stock"
+                required
                 min="0"
+                max="2147483647"
+                step="1"
                 value={formData.stock}
-                onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value, 10) || 0 })}
+                onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
                 style={{ width: '100%', padding: '0.6rem 0.9rem', border: '1.5px solid var(--border-gold)', borderRadius: 'var(--radius-sm)' }}
               />
             </div>
@@ -1403,8 +1436,9 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
               </label>
               <input
                 type="text"
-                required
-                value={formData.image}
+                inputMode="url"
+                required={!product}
+                value={formData.image || ''}
                 onChange={(e) => setFormData({ ...formData, image: e.target.value })}
                 style={{ width: '100%', padding: '0.6rem 0.9rem', border: '1.5px solid var(--border-gold)', borderRadius: 'var(--radius-sm)' }}
                 placeholder="https://images.unsplash.com/..."
@@ -1418,6 +1452,7 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
               </label>
               <textarea
                 rows={3}
+                maxLength={5000}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 style={{ width: '100%', padding: '0.6rem 0.9rem', border: '1.5px solid var(--border-gold)', borderRadius: 'var(--radius-sm)' }}
@@ -1448,6 +1483,7 @@ const ProductFormModal = ({ product, categories, onClose, onSave }) => {
           </div>
 
           {/* Modal Footer */}
+          {saveError && <p className="auth-message auth-error" role="alert">{saveError}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #eee' }}>
             <button
               type="button"

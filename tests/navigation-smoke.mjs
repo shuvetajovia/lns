@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { startBrowser } from './browser-harness.mjs';
+import { dbProducts } from './fixtures.mjs';
 const app = await startBrowser();
 const { page, login, logout, state } = app;
 try {
@@ -28,10 +29,40 @@ try {
     }
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(districts) });
   });
+  const catalog = dbProducts.map(product => ({...product}));
+  catalog[0] = {...catalog[0], stock: 0, is_out_of_stock: true};
+  let failProductSave = true;
+  await page.route('**/rest/v1/products**', async route => {
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({json: catalog});
+    if (failProductSave) return route.fulfill({status: 503, json: {message: 'Catalogue unavailable'}});
+    const id = new URL(request.url()).searchParams.get('id').slice(3);
+    const product = catalog.find(item => String(item.id) === id);
+    Object.assign(product, request.postDataJSON());
+    return route.fulfill({json: product});
+  });
   await login('admin@mothernature.in');
   await page.getByRole('heading', { name: 'Mother Nature Admin', exact: true }).waitFor();
   assert.equal(await page.getByTitle('Shopping Cart').count(), 0);
   assert.equal(await page.locator('footer').count(), 0);
+  await page.getByRole('button', {name: 'Edit', exact: true}).first().click();
+  const productForm = page.locator('.mn-admin-product-form');
+  const stock = productForm.getByLabel('Initial Stock Units*', {exact: true});
+  const weight = productForm.getByLabel('Volume / Weight*', {exact: true});
+  await weight.fill('heavy');
+  await stock.fill('7');
+  await stock.press('Enter');
+  await productForm.getByRole('alert').filter({hasText: 'Enter a positive weight or volume'}).waitFor();
+  await weight.fill(catalog[0].weight);
+  await stock.press('Enter');
+  await productForm.getByRole('alert').filter({hasText: 'Catalogue unavailable'}).waitFor();
+  assert.equal(await stock.inputValue(),'7');
+  failProductSave = false;
+  await stock.press('Enter');
+  await productForm.waitFor({state: 'hidden'});
+  assert.equal(catalog[0].is_out_of_stock,false);
+  assert.equal(catalog[0].stock,7);
+  console.log('PASS admin Enter submits, network errors preserve inputs, and stock updates restore availability');
   await page.getByRole('button', { name: /Delivery Zones/ }).click();
   await page.getByLabel('Add delivery district').selectOption('Coimbatore');
   await page.getByRole('button', { name: 'Add', exact: true }).click();

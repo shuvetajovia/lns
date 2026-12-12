@@ -9,6 +9,9 @@ export function deliveryLocation(pincode, districts, pincodes) {
 
 export function validateAddress(address = {}, districts, pincodes) {
   if (!Object.values(address).some(value => String(value || '').trim())) return;
+  if (Object.values(address).some(value => /[<>]/.test(String(value ?? '')))) {
+    throw new Error('Enter your address without HTML tags.');
+  }
   const result = deliveryLocation(address.pincode, districts, pincodes);
   if (!result.valid) throw new Error(result.message);
   if (String(address.district || '').trim().toLowerCase() !== result.district.toLowerCase()) {

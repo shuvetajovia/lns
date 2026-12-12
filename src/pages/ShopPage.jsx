@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Crown, X } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { ProductCard } from '../components/ProductCard';
+import { matchesProduct } from '../lib/productSearch';
 
 export const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -18,12 +19,7 @@ export const ShopPage = () => {
   const filteredProducts = useMemo(() => {
     let result = products.filter(p => {
       const matchCat = activeCategory === 'all' || p.categoryId === activeCategory;
-      const matchSearch = !searchQuery.trim() ||
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.tamilName && p.tamilName.includes(searchQuery)) ||
-        (p.sanskritName && p.sanskritName.includes(searchQuery)) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchCat && matchSearch;
+      return matchCat && matchesProduct(p, searchQuery);
     });
 
     if (sortBy === 'price-low') {
@@ -109,15 +105,17 @@ export const ShopPage = () => {
           </div>
 
           {/* Right Sort Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-brown-muted)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', maxWidth: '100%', minWidth: 0 }}>
+            <label htmlFor="catalog-sort" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-brown-muted)', whiteSpace: 'nowrap' }}>
               Sort by:
-            </span>
+            </label>
             <select
+              id="catalog-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
                 padding: '0.5rem 1.2rem',
+                minWidth: 0,
                 borderRadius: 'var(--radius-pill)',
                 border: '1.5px solid var(--border-gold)',
                 background: '#ffffff',

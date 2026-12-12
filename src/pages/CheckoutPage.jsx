@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { DeliveryFields } from '../components/DeliveryFields';
+import { normalizeMobile } from '../lib/mobile';
+import { validateCustomerName } from '../lib/accountInput';
 
 export const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -22,24 +24,24 @@ export const CheckoutPage = () => {
     checkPincode
   } = useShop();
 
-  const [step, setStep] = useState(1); // 1: Delivery Details, 2: Review & Summary, 3: Order Placed
+  const [step, setStep] = useState(1);
 
   // Address Form State
   const [formData, setFormData] = useState({
     name: user.name || '',
     phone: user.phone || '',
-    altPhone: '',
     email: user.email || '',
     doorNo: user.address?.doorNo || '',
     street: user.address?.street || '',
     landmark: user.address?.landmark || '',
     locality: user.address?.locality || '',
     city: user.address?.city || '',
-    pincode: user.address?.pincode || '600001',
-    district: user.address?.district || 'Chennai'
+    pincode: user.address?.pincode || '',
+    district: user.address?.district || ''
   });
 
   const [formErrors, setFormErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   const [editing, setEditing] = useState(false);
   React.useEffect(() => {
@@ -47,12 +49,12 @@ export const CheckoutPage = () => {
   }, [user.name,user.phone,user.email,JSON.stringify(user.address),editing]);
   const validateStep1 = () => {
     const errors = {};
-    if (!formData.name.trim()) errors.name = 'Please provide full name';
-    if (!/^(?:\+91)?[6-9]\d{9}$/.test(formData.phone.replace(/[\s-]/g, ''))) errors.phone = 'Valid 10-digit mobile number required';
+    try { validateCustomerName(formData.name); } catch (error) { errors.name = error.message; }
+    try { normalizeMobile(formData.phone); } catch (error) { errors.phone = error.message; }
     if (!formData.doorNo.trim()) errors.doorNo = 'Door / flat number required';
     if (!formData.street.trim()) errors.street = 'Street or area name required';
-    if (!formData.pincode || formData.pincode.length !== 6) errors.pincode = 'Valid 6-digit pincode required';
-    if (!checkPincode(formData.pincode).valid) errors.pincode = 'Delivery is unavailable for this pincode. Please check with the store.';
+    if (!/^[0-9]{6}$/.test(formData.pincode)) errors.pincode = 'Enter a valid 6-digit pincode.';
+    else if (!checkPincode(formData.pincode).valid) errors.pincode = 'Delivery is unavailable for this pincode. Please check with the store.';
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -60,7 +62,8 @@ export const CheckoutPage = () => {
 
   const handleNextToSummary = async (e) => {
     e.preventDefault();
-    if (validateStep1()) {
+    if (!saving && validateStep1()) {
+      setSaving(true);
       // Save address to user context
       try { await setUser(prev => ({
         ...prev,
@@ -68,16 +71,21 @@ export const CheckoutPage = () => {
         phone: formData.phone,
         email: formData.email,
         address: {
-          doorNo: formData.doorNo,
-          street: formData.street,
-          landmark: formData.landmark,
-          locality: formData.locality,
-          city: formData.city,
+          doorNo: formData.doorNo.trim(),
+          street: formData.street.trim(),
+          landmark: formData.landmark.trim(),
+          locality: formData.locality.trim(),
+          city: formData.city.trim(),
           pincode: formData.pincode,
           district: formData.district
         }
       }));
-      } catch (error) { showToast('Address could not be saved: ' + error.message, 'error'); return; }
+      } catch (error) {
+        setFormErrors({ save: error.message });
+        return;
+      } finally {
+        setSaving(false);
+      }
       showToast('Delivery address saved.');
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -188,11 +196,12 @@ export const CheckoutPage = () => {
               <form onChange={() => setEditing(true)} className="mn-checkout-address-form" onSubmit={handleNextToSummary}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.2rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-deep-brown)', marginBottom: '4px' }}>
+                    <label htmlFor="checkout-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-deep-brown)', marginBottom: '4px' }}>
                       Full Name *
                     </label>
                     <input
                       type="text"
+                      id="checkout-name"
                       required
                       placeholder="e.g. Rukmini Vasanth"
                       value={formData.name}
@@ -302,11 +311,12 @@ export const CheckoutPage = () => {
                   </div>
                 </div>
 
-                <DeliveryFields value={formData} onChange={setFormData} />
-                {formErrors.pincode && !formData.pincode && <p role="alert">{formErrors.pincode}</p>}
+                <DeliveryFields value={formData} onChange={setFormData} required />
+                {(formErrors.doorNo || formErrors.street || formErrors.save) && <p role="alert">{formErrors.doorNo || formErrors.street || formErrors.save}</p>}
 
                 <button
                   type="submit"
+                  disabled={saving}
                   className="mn-btn mn-btn-burgundy"
                   style={{ width: '100%', padding: '0.9rem' }}
                 >
@@ -362,7 +372,7 @@ export const CheckoutPage = () => {
                   <span>{deliveryFee === 0 ? <strong style={{ color: 'var(--color-forest)' }}>FREE</strong> : `₹${deliveryFee}`}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-serif)', fontSize: '1.4rem', fontWeight: 800, color: 'var(--color-burgundy)', borderTop: '1px solid var(--border-gold)', paddingTop: '0.8rem', marginTop: '0.4rem' }}>
-                  <span>Total Payable</span>
+                  <span>Estimated total</span>
                   <span>₹{cartTotal}</span>
                 </div>
               </div>
@@ -370,7 +380,7 @@ export const CheckoutPage = () => {
           </div>
         )}
 
-        {/* STEP 2: SUMMARY & RAZORPAY PAYMENT GATEWAY */}
+        {/* Review saved delivery details */}
         {step === 2 && <section className="mn-account-card" style={{maxWidth:720,margin:'0 auto'}}>
           <button onClick={() => setStep(1)}><ArrowLeft size={16} /> Edit delivery address</button>
           <h2>Review your saved details</h2>

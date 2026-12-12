@@ -1571,10 +1571,9 @@ h1, h2, h3, h4, h5 {
     gap: 0.4rem;
   }
 
-  /* 1 Column Clean Alignment on small phones */
   .mn-products-grid {
-    grid-template-columns: 1fr;
-    gap: 1.2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 
   .mn-product-card {
@@ -1582,8 +1581,13 @@ h1, h2, h3, h4, h5 {
   }
 
   .mn-prod-image-wrap {
-    height: 230px;
+    height: clamp(105px, 38vw, 220px);
   }
+  .mn-product-card { min-width: 0; }
+  .mn-prod-body { padding: 0.75rem; overflow-wrap: anywhere; }
+  .mn-prod-bottom-row { flex-wrap: wrap; gap: 0.5rem; }
+  .mn-prod-price-box { flex-wrap: wrap; gap: 0.25rem; }
+  .mn-btn-add-cart-card { min-height: 38px; padding: 0.4rem 0.65rem; }
 
   /* Product details and buttons */
   .mn-btn {
@@ -1595,6 +1599,19 @@ h1, h2, h3, h4, h5 {
   .mn-admin-portal-wrapper {
     padding: 1rem 0.5rem 5rem 0.5rem !important;
   }
+}
+.mn-prod-image-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.5rem;
+  background: var(--color-ivory);
+  color: var(--color-brown-muted);
+  text-align: center;
+  font-size: 0.82rem;
 }
 /* Phone and tablet layouts: keep content within the available width. */
 @media (max-width: 768px) {

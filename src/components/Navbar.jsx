@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -15,6 +15,7 @@ import {
 import { useShop } from '../context/ShopContext';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { matchesProduct } from '../lib/productSearch';
 
 export const Navbar = () => {
   const navigate = useNavigate();
@@ -39,15 +40,10 @@ export const Navbar = () => {
 
   const { isAdmin } = useAuth();
 
-  // Filter products for search autocomplete
+  const submittedQuery = new URLSearchParams(location.search).get('search') || '';
+  useEffect(() => { setSearchQuery(submittedQuery); }, [location.key, submittedQuery, setSearchQuery]);
   const searchResults = searchQuery.trim().length >= 2
-    ? products.filter(p =>
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.tamilName && p.tamilName.includes(searchQuery)) ||
-        (p.sanskritName && p.sanskritName.includes(searchQuery)) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 5)
-    : [];
+    ? products.filter(product => matchesProduct(product, searchQuery)).slice(0, 5) : [];
 
   const handleSelectProduct = (id) => {
     setSearchQuery("");
@@ -57,11 +53,15 @@ export const Navbar = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      setIsSearchFocused(false);
-      setIsMobileMenuOpen(false);
-      navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    setIsSearchFocused(false);
+    setIsMobileMenuOpen(false);
+    const term = searchQuery.trim();
+    setSearchQuery(term);
+    navigate(term ? `/shop?search=${encodeURIComponent(term)}` : '/shop');
+  };
+  const clearSearch = () => {
+    setSearchQuery('');
+    if (submittedQuery) navigate('/shop');
   };
 
   return (
@@ -164,11 +164,11 @@ export const Navbar = () => {
                 className="mn-search-input"
               />
               <button type="submit" aria-label="Submit search"><ArrowRight size={18} /></button>
-              {searchQuery && (
+              {(searchQuery || submittedQuery) && (
                 <button
                   type="button"
                   aria-label="Clear search"
-                  onClick={() => setSearchQuery("")}
+                  onClick={clearSearch}
                   style={{ color: '#49352a', padding: '2px' }}
                 >
                   <X size={14} />
@@ -232,7 +232,7 @@ export const Navbar = () => {
                   <button type="button"
                     onClick={() => {
                       setIsSearchFocused(false);
-                      navigate(`/shop?search=${encodeURIComponent(searchQuery)}`);
+                      navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
                     }}
                     style={{
                       padding: '8px',
@@ -400,6 +400,7 @@ export const Navbar = () => {
                   className="mn-search-input"
                 />
                 <button type="submit" aria-label="Search"><ArrowRight size={20} /></button>
+                {(searchQuery || submittedQuery) && <button type="button" aria-label="Clear search in menu" onClick={clearSearch}><X size={18} /></button>}
               </form>
               <Link to="/account" className="mn-btn mn-btn-forest" onClick={() => setIsMobileMenuOpen(false)}>My profile &amp; orders</Link>
 

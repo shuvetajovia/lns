@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, ShoppingBag, Plus, Minus } from 'lucide-react';
+import { Heart, ShoppingBag, Plus, Minus, ImageOff } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { motion } from 'framer-motion';
+const formatPrice = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
 
 export const ProductCard = ({ product }) => {
+  const [failedImage, setFailedImage] = useState(null);
   const navigate = useNavigate();
   const {
     addToCart,
@@ -39,13 +41,14 @@ export const ProductCard = ({ product }) => {
     >
       {/* Product Image & Badges */}
       <div className="mn-prod-image-wrap" onClick={handleCardClick} style={{ position: 'relative' }}>
-        <img
+        {product.image && failedImage !== product.image ? <img
           src={product.image}
           alt={product.name}
           className="mn-prod-image"
           style={isOutOfStock ? { filter: 'grayscale(40%) opacity(0.85)' } : {}}
           loading="lazy"
-        />
+          onError={() => setFailedImage(product.image)}
+        /> : <div className="mn-prod-image-empty"><ImageOff aria-hidden="true" size={24} /><span>Photo unavailable</span></div>}
 
         {/* Top Badges */}
         <div className="mn-prod-badges-top">
@@ -116,9 +119,9 @@ export const ProductCard = ({ product }) => {
         <div className="mn-prod-bottom-row">
           <div>
             <div className="mn-prod-price-box">
-              <span className="mn-price-now">₹{product.price}</span>
+              <span className="mn-price-now">{formatPrice.format(product.price)}</span>
               {product.oldPrice > product.price && (
-                <span className="mn-price-was">₹{product.oldPrice}</span>
+                <span className="mn-price-was">{formatPrice.format(product.oldPrice)}</span>
               )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>

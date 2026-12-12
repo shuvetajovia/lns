@@ -111,6 +111,13 @@ try {
   await page.getByText('Delivery is unavailable for this pincode. Please check with the store.',{exact:true}).waitFor();
   console.log('PASS inactive delivery zones prevent checkout address submission');
   await open('/reset-password');
+  await page.getByRole('heading',{name:'Password reset link required'}).waitFor();
+  await open('/auth-link?token_hash=used-link&type=recovery');
+  await page.getByRole('button',{name:'Continue to password reset'}).click();
+  await page.getByRole('alert').filter({hasText:'expired or was already used'}).waitFor();
+  await open('/reset-password');
+  await open('/auth-link?token_hash=valid-test-link&type=recovery');
+  await page.getByRole('button',{name:'Continue to password reset'}).click();
   await page.getByLabel('New password',{exact:true}).fill('new-test-password');
   await page.getByLabel('Confirm password',{exact:true}).fill('new-test-password');
   await page.getByRole('button',{name:'Update password',exact:true}).click();
