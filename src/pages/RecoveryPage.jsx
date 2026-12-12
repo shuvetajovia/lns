@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AuthCaptcha, captchaSiteKey } from '../components/AuthCaptcha';
@@ -14,13 +15,14 @@ export const RecoveryPage = () => {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [action, setAction] = useState('reset');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   if (authLoading) return <div className="auth-loading" role="status">Checking your account...</div>;
-  if (reset && (!authUser || !recovering) && !finished) return <div className="auth-form-panel"><div className="auth-card">
+  if (reset && (sessionEnded || !authUser || !recovering) && !finished) return <div className="auth-form-panel"><div className="auth-card">
     <h1>Password reset link required</h1>
-    <p role="alert">Open a fresh password reset link from your email.</p>
+    <p role="alert">{sessionEnded ? 'Your password reset session ended. Request a new link to try again.' : 'Open a fresh password reset link from your email.'}</p>
     <Link to="/forgot-password">Request a new link</Link>
   </div></div>;
   const submit = async e => {
@@ -28,14 +30,26 @@ export const RecoveryPage = () => {
     try {
       if (reset) {
         if (password !== confirm) throw new Error('Your passwords do not match.');
-        await updatePassword(password); setFinished(true); await signOut();
-        setMessage('Password updated. Please sign in again.');
+        await updatePassword(password);
+        setFinished(true);
+        try {
+          await signOut('global');
+          setMessage('Password updated. Please sign in again.');
+        } catch {
+          setMessage('Password updated. We could not confirm sign-out on all devices.');
+        }
       } else {
         if (captchaSiteKey && !captchaToken) throw new Error('Complete the security check before continuing.');
         await (action === 'reset' ? sendPasswordReset(email, captchaToken) : resendConfirmation(email, captchaToken));
         setMessage('If your email is eligible, a link has been sent. Check your inbox and spam folder.');
       }
-    } catch (err) { setError(err.status === 429 ? 'Too many email requests. Wait before trying again.' : err.message); }
+    } catch (err) {
+      if (reset && (isAuthSessionMissingError(err) || err.code === 'session_not_found' || err.code === 'session_expired')) {
+        setSessionEnded(true);
+      } else {
+        setError(err.status === 429 ? 'Too many email requests. Wait before trying again.' : err.message);
+      }
+    }
     finally {
       setBusy(false);
       if (captchaToken) { setCaptchaToken(''); setCaptchaAttempt(value => value + 1); }

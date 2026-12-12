@@ -154,8 +154,8 @@ export const AuthProvider = ({ children }) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   };
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
+  const signOut = async (scope = 'local') => {
+    const { error } = await supabase.auth.signOut({ scope });
     if (error) throw error;
     setSession(null); setIsAdmin(false); setAuthError('');
   };

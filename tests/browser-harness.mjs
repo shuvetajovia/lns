@@ -14,7 +14,7 @@ export async function startBrowser({desktop=false,phoneVerification=false}={}) {
   catch(error) { server.kill(); throw error; }
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.route(/^https:\/\/(?:fonts\.(?:googleapis|gstatic)\.com|images\.unsplash\.com)\//, route=>route.abort());
-  const state={ email:'customer@example.com', catalogError:false, emptyCatalog:false, zoneActive:true, orders:[], profiles:{}, requests:[], pageErrors:[] };
+  const state={ email:'customer@example.com', catalogError:false, emptyCatalog:false, zoneActive:true, recoverySessionMissing:false, orders:[], profiles:{}, requests:[], pageErrors:[] };
   page.on('pageerror',error=>state.pageErrors.push(error.message));
   const uid=email=>email.startsWith('admin')?'00000000-0000-4000-8000-000000000001':email.startsWith('other')?'00000000-0000-4000-8000-000000000003':'00000000-0000-4000-8000-000000000002';
   const user=email=>({id:uid(email),aud:'authenticated',role:'authenticated',email,email_confirmed_at:new Date().toISOString(),user_metadata:{full_name:email.startsWith('other')?'Other Patron':'Test Patron'},app_metadata:{provider:'email',providers:['email']}});
@@ -32,7 +32,11 @@ export async function startBrowser({desktop=false,phoneVerification=false}={}) {
       if(body.token_hash==='valid-test-link') data=token(state.email);
       else {status=403;data={code:'otp_expired',msg:'Token expired'};}
     }
-    else if(url.includes('/auth/v1/user')) data={user:user(state.email)};
+    else if(url.includes('/auth/v1/user')){
+      if(request.method()==='PUT' && state.recoverySessionMissing){
+        status=403;data={code:'session_not_found',msg:'Session not found'};
+      } else data={user:user(state.email)};
+    }
     else if(url.includes('/auth/')) data={};
     else if(url.includes('/rpc/is_store_admin')) data=state.email.startsWith('admin');
     else if(url.includes('/rest/v1/products')){
@@ -50,7 +54,7 @@ export async function startBrowser({desktop=false,phoneVerification=false}={}) {
       state.orders=state.orders.map(order=>({...order,cancellation_requested_at:new Date().toISOString(),cancellation_reason:body.reason}));data=null;
     }
     else if(url.includes('/rpc/')) data=null;
-    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+    await route.fulfill({status,headers:{'x-supabase-api-version':'2024-01-01'},contentType:'application/json',body:JSON.stringify(data)});
   });
   const open=async path=>page.goto(`http://127.0.0.1:5184/#${path}`);
   const login=async email=>{await open('/login');await page.getByLabel('Email address',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL(url=>email.startsWith('admin') ? url.hash==='#/admin' : url.hash!=='#/login');};
