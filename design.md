@@ -7,24 +7,27 @@
 **Core Theme:** Premium Native Foods, Organic, Traditional Kanchipuram Roots.
 
 ### Typography
-The application leverages modern, readable typography to ensure a premium look and feel.
-- **Primary Font (Headings):** Playfair Display (Serif, brings a traditional, premium, and trustworthy feel).
-- **Secondary Font (Body):** Outfit (Sans-serif, modern, clean, and highly legible).
+The application uses readable serif and sans-serif pairings configured in `index.html` and `src/index.css`:
+- **Primary Font (Headings):** Cormorant Garamond / Playfair Display (serif headings for heritage and editorial emphasis).
+- **Secondary Font (Body):** Outfit (sans-serif, clean and legible for catalog, forms, and checkout).
 
 ### Color Palette
-While the exact hex codes are defined in `index.css` via CSS variables, the general palette follows:
-- **Primary:** Earthy tones (Greens, Browns) reflecting "Mother Nature" and organic roots.
-- **Backgrounds:** Off-whites and warm creams to represent natural purity.
-- **Accents:** Soft gold or vibrant leaf green to highlight CTAs (Add to Cart, Checkout).
-- **Text:** Dark slate (rather than pure black) for softer contrast and readability.
+Exact tokens are defined in `src/index.css` via CSS custom properties:
+- **Primary:** Deep burgundy and earthy botanical greens reflecting "Mother Nature" and traditional heritage.
+- **Backgrounds:** Warm ivory and soft creams for visual clarity.
+- **Accents:** Muted gold borders and highlights for calls to action (Add to Cart, Checkout).
+- **Text:** Deep brown and muted slate tones for readable contrast.
 
 ## User Interface (UI)
 
-- **Layout:** Responsive grid system. Clean whitespace to emphasize product imagery and quality.
-- **Micro-interactions:** Framer Motion is used for subtle entry animations, hover effects on product cards, and smooth modal transitions. This creates a dynamic and engaging experience without being overwhelming.
-- **Icons:** Lucide React icons are used throughout the application for a consistent, lightweight, and modern iconography style.
+- **Layout:** Responsive grid system verified across 320px, 390px, 768px, 1024px, 1280px, and 1440px viewports with dedicated mobile and desktop navigation.
+- **Micro-interactions:** Framer Motion powers subtle entry animations, drawer transitions, and product card interactions.
+- **Icons:** Lucide React icons are used consistently across navigation, auth, cart, wishlist, and admin views.
 
 ## User Experience (UX)
 
-- **Pincode Verification:** Users can verify delivery availability early in the flow via the pincode checker, preventing frustration during checkout.
-- **Seamless Checkout:** Razorpay is integrated directly into the flow to provide a secure and uninterrupted checkout experience without redirecting users away from the storefront.
+- **Guest Browsing & Protected Flows:** Guests can browse the homepage, shop catalog, search results, and product detail pages; `/#/account`, `/#/checkout`, and `/#/admin` require authentication.
+- **Search & Discovery:** Supports instant search, collection filters, price sorting, and Tamil/Sanskrit product name matching via URL query parameters (`/#/shop?search=...`).
+- **Pincode & District Verification:** Shared delivery fields (`DeliveryFields.jsx`) validate Tamil Nadu 6-digit pincodes against active delivery districts before saving profile or checkout addresses.
+- **Account-Scoped Cart & Wishlist:** Saved cart and wishlist items persist per account in browser storage; guest cart items merge on sign-in.
+- **Checkout & Payment Status:** Checkout Step 1 validates and saves the customer's delivery address while preserving the cart; Step 2 clearly indicates that online payment processing is deferred until gateway integration is configured (no simulated or unverified orders are submitted).
