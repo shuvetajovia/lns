@@ -47,7 +47,7 @@ export const RecoveryPage = () => {
       if (reset && (isAuthSessionMissingError(err) || err.code === 'session_not_found' || err.code === 'session_expired' || /session(?: |_)?(?:not(?: |_)?found|missing|expired)/i.test(err.message || ''))) {
         setSessionEnded(true);
       } else {
-        setError(err.status === 429 ? 'Too many email requests. Wait before trying again.' : err.message);
+        setError(err.status === 429 ? 'Too many email requests. Only 2 emails are allowed per hour — wait before trying again.' : err.message);
       }
     }
     finally {
@@ -63,7 +63,7 @@ export const RecoveryPage = () => {
   };
   return <div className="auth-form-panel" style={{ minHeight: '100dvh' }}><div className="auth-card">
     <h1>{reset ? 'Set your password' : 'Account help'}</h1>
-    <p>{reset ? 'Use at least 8 characters.' : 'Reset your password or resend your confirmation email.'}</p>
+    <p>{reset ? 'Use at least 8 characters.' : 'Reset your password or resend your confirmation email. Only 2 email requests are allowed per hour.'}</p>
     {error && <p className="auth-message auth-error" role="alert">{error}</p>}
     {message && <p className="auth-message auth-notice" role="status">{message}</p>}
     {!message && <form onSubmit={submit}><fieldset disabled={busy}>

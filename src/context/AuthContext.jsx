@@ -130,7 +130,7 @@ export const AuthProvider = ({ children }) => {
       if (error.code === 'user_already_exists' || error.code === 'email_exists') {
         throw new Error('This email is already registered. Sign in or use account help.');
       }
-      if (error.status === 429) throw new Error('Too many email requests. Wait before trying again.');
+      if (error.status === 429) throw new Error('Too many email requests. Only 2 emails are allowed per hour — wait before trying again.');
       throw error;
     }
     if (!data.session && data.user?.identities?.length === 0) {
