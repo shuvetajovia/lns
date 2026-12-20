@@ -58,6 +58,9 @@ export const CartDrawer = () => {
           {/* Drawer Box */}
           <motion.div
             className="mn-cart-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Shopping Cart"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
