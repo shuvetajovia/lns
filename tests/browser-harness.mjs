@@ -54,7 +54,7 @@ export async function startBrowser({desktop=false,phoneVerification=false}={}) {
       state.orders=state.orders.map(order=>({...order,cancellation_requested_at:new Date().toISOString(),cancellation_reason:body.reason}));data=null;
     }
     else if(url.includes('/rpc/')) data=null;
-    await route.fulfill({status,headers:{'x-supabase-api-version':'2024-01-01'},contentType:'application/json',body:JSON.stringify(data)});
+    await route.fulfill({status,headers:{'x-supabase-api-version':'2024-01-01','access-control-expose-headers':'x-supabase-api-version'},contentType:'application/json',body:JSON.stringify(data)});
   });
   const open=async path=>page.goto(`http://127.0.0.1:5184/#${path}`);
   const login=async email=>{await open('/login');await page.getByLabel('Email address',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL(url=>email.startsWith('admin') ? url.hash==='#/admin' : url.hash!=='#/login');};

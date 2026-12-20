@@ -44,7 +44,7 @@ export const RecoveryPage = () => {
         setMessage('If your email is eligible, a link has been sent. Check your inbox and spam folder.');
       }
     } catch (err) {
-      if (reset && (isAuthSessionMissingError(err) || err.code === 'session_not_found' || err.code === 'session_expired')) {
+      if (reset && (isAuthSessionMissingError(err) || err.code === 'session_not_found' || err.code === 'session_expired' || /session(?: |_)?(?:not(?: |_)?found|missing|expired)/i.test(err.message || ''))) {
         setSessionEnded(true);
       } else {
         setError(err.status === 429 ? 'Too many email requests. Wait before trying again.' : err.message);

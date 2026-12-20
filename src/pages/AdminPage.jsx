@@ -1222,8 +1222,17 @@ const ProductFormModal = ({ product, products, categories, onClose, onSave }) =>
       return setSaveError('Enter a valid HTTP or HTTPS product image URL.');
     }
     const price = Number(formData.price);
-    const oldPrice = Number(formData.oldPrice);
+    const oldPrice = formData.oldPrice === '' || formData.oldPrice === null || formData.oldPrice === undefined ? 0 : Number(formData.oldPrice);
     const stock = Number(formData.stock);
+    if (!Number.isFinite(price) || price <= 0) {
+      return setSaveError('Enter a positive selling price.');
+    }
+    if (!Number.isFinite(oldPrice) || oldPrice < 0) {
+      return setSaveError('Enter a valid non-negative MRP.');
+    }
+    if (!Number.isInteger(stock) || stock < 0) {
+      return setSaveError('Enter a valid non-negative whole number for stock.');
+    }
     setSaveError('');
     setIsSubmitting(true);
     try {
