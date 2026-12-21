@@ -273,6 +273,8 @@ export const CheckoutPage = () => {
                     <input
                       type="text"
                       required
+                      pattern=".*\S.*"
+                      title="Door or flat number cannot be empty or spaces only."
                       placeholder="e.g. 14-B"
                       value={formData.doorNo}
                       onChange={(e) => setFormData({ ...formData, doorNo: e.target.value })}
@@ -295,6 +297,8 @@ export const CheckoutPage = () => {
                     <input
                       type="text"
                       required
+                      pattern=".*\S.*"
+                      title="Street address cannot be empty or spaces only."
                       placeholder="e.g. Temple View Avenue, Gandhi Nagar"
                       value={formData.street}
                       onChange={(e) => setFormData({ ...formData, street: e.target.value })}

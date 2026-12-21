@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Leaf, ShieldCheck, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +7,10 @@ import { normalizeMobile } from '../lib/mobile';
 import { AuthCaptcha, captchaSiteKey } from '../components/AuthCaptcha';
 import './LoginPage.css';
 const registrationKey = 'mn_registration_status';
+const loginAttemptsKey = 'mn_login_attempts';
+const loginLockUntilKey = 'mn_login_lock_until';
+const maxFailedAttempts = 5;
+const cooldownMs = 30_000;
 export const LoginPage = () => {
   const { authUser, isAdmin, authLoading, authError, sessionExpired, recovering, signIn, customerSignUp, signOut } = useAuth();
   const location = useLocation();
@@ -27,7 +31,41 @@ export const LoginPage = () => {
   const [fields, setFields] = useState({});
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
+  const [lockUntil, setLockUntil] = useState(() => {
+    try {
+      const until = Number(sessionStorage.getItem(loginLockUntilKey) || 0);
+      return until > Date.now() ? until : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [now, setNow] = useState(() => Date.now());
+  const lockSeconds = !registering && lockUntil > now ? Math.ceil((lockUntil - now) / 1000) : 0;
   const submitButton = useRef(null);
+  useEffect(() => {
+    if (!lockUntil) return undefined;
+    if (lockUntil <= Date.now()) {
+      setLockUntil(0);
+      try {
+        sessionStorage.removeItem(loginLockUntilKey);
+        sessionStorage.removeItem(loginAttemptsKey);
+      } catch { /* Session storage may be unavailable. */ }
+      return undefined;
+    }
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockUntil) {
+        setLockUntil(0);
+        try {
+          sessionStorage.removeItem(loginLockUntilKey);
+          sessionStorage.removeItem(loginAttemptsKey);
+        } catch { /* Session storage may be unavailable. */ }
+      }
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [lockUntil]);
   const change = ({ target: { name, value } }) => {
     setForm(prev => ({ ...prev, [name]: name === 'phone' ? value.replace(/[^0-9+ ()-]/g, '') : value }));
     setFields(prev => ({ ...prev, [name]: name === 'phone' && /[^0-9+ ()-]/.test(value) ? 'Enter a valid mobile number.' : '' }));
@@ -43,6 +81,11 @@ export const LoginPage = () => {
   const submit = async e => {
     e.preventDefault();
     if (busy) return;
+    if (!registering && lockUntil > Date.now()) {
+      const waitSeconds = Math.ceil((lockUntil - Date.now()) / 1000);
+      setError(`Too many failed sign-in attempts. Please wait ${waitSeconds}s before trying again.`);
+      return;
+    }
     setError(''); setNotice('');
     const errors = {};
     const validate = (key, check) => {
@@ -79,13 +122,35 @@ export const LoginPage = () => {
         }
       } else {
         await signIn(form.email, form.password, captchaToken);
-        try { sessionStorage.removeItem(registrationKey); } catch { /* The account is already signed in. */ }
+        try {
+          sessionStorage.removeItem(registrationKey);
+          sessionStorage.removeItem(loginAttemptsKey);
+          sessionStorage.removeItem(loginLockUntilKey);
+        } catch { /* The account is already signed in. */ }
       }
     } catch (err) {
       if (registering) {
         try { sessionStorage.removeItem(registrationKey); } catch { /* Show the signup error below. */ }
+        setError(err.message || 'Unable to sign in. Please try again.');
+      } else {
+        let lockedSeconds = 0;
+        try {
+          const nextAttempts = Number(sessionStorage.getItem(loginAttemptsKey) || 0) + 1;
+          if (nextAttempts >= maxFailedAttempts) {
+            const until = Date.now() + cooldownMs;
+            sessionStorage.setItem(loginLockUntilKey, String(until));
+            sessionStorage.removeItem(loginAttemptsKey);
+            setLockUntil(until);
+            setNow(Date.now());
+            lockedSeconds = Math.ceil(cooldownMs / 1000);
+          } else {
+            sessionStorage.setItem(loginAttemptsKey, String(nextAttempts));
+          }
+        } catch { /* Session storage may be unavailable. */ }
+        setError(lockedSeconds
+          ? `Too many failed sign-in attempts. Please wait ${lockedSeconds}s before trying again.`
+          : (err.message || 'Unable to sign in. Please try again.'));
       }
-      setError(err.message || 'Unable to sign in. Please try again.');
     }
     finally {
       setBusy(false);
@@ -121,7 +186,7 @@ export const LoginPage = () => {
           <button onClick={() => window.location.reload()}>Try again</button>
           <button onClick={() => signOut().catch(err => setError(err.message))}>Sign out</button>
         </div> : <form onSubmit={submit} noValidate>
-          <fieldset disabled={busy}>
+          <fieldset disabled={busy || lockSeconds > 0}>
             {registering && <>
               <label htmlFor="auth-name">Full name</label>
               <input id="auth-name" name="name" autoComplete="name" required value={form.name} onChange={change} placeholder="Your full name" {...fieldProps('name')} />
@@ -145,9 +210,9 @@ export const LoginPage = () => {
                 <button type="button" aria-label={showConfirmation ? 'Hide confirmation password' : 'Show confirmation password'} aria-pressed={showConfirmation} onClick={() => setShowConfirmation(v => !v)}>{showConfirmation ? <EyeOff size={19} /> : <Eye size={19} />}</button>
               </div>{fieldError('confirm')}</>}
             <AuthCaptcha onToken={setCaptchaToken} attempt={captchaAttempt} />
-            <button ref={submitButton} className="auth-submit" type="submit">{busy ? <><Loader2 className="auth-spinner" size={19} /> Please wait...</> : <>{registering ? 'Create customer account' : 'Sign in'}<ArrowRight size={19} /></>}</button>
+            <button ref={submitButton} className="auth-submit" type="submit">{busy ? <><Loader2 className="auth-spinner" size={19} /> Please wait...</> : lockSeconds > 0 ? <>Try again in {lockSeconds}s</> : <>{registering ? 'Create customer account' : 'Sign in'}<ArrowRight size={19} /></>}</button>
           </fieldset>
-          {error && <p className="auth-message auth-error" role="alert">{error}</p>}
+          {lockSeconds > 0 ? <p className="auth-message auth-error" role="alert">Too many failed sign-in attempts. Please wait {lockSeconds}s before trying again.</p> : (error && <p className="auth-message auth-error" role="alert">{error}</p>)}
           {registering && notice && <p className="auth-message auth-notice" role="status">{notice}</p>}
         </form>}
         <p className="auth-footnote">{registering ? 'Already a customer? ' : 'New to Mother Nature? '}<Link to={registering ? '/login' : '/register'} state={location.state} onClick={reset}>{registering ? 'Sign in' : 'Create an account'}</Link></p>
