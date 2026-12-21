@@ -35,7 +35,7 @@ export const LoginPage = () => {
   const fieldProps = name => ({ 'aria-invalid': Boolean(fields[name]), 'aria-describedby': fields[name] ? `auth-${name}-error` : undefined });
   const fieldError = name => fields[name] && <p id={`auth-${name}-error`} className="auth-field-error">{fields[name]}</p>;
   const from = location.state?.from;
-  const validFrom = from && (['/', '/shop', '/account', '/checkout'].includes(from.pathname) || from.pathname?.startsWith('/product/'));
+  const validFrom = from && (['/', '/shop', '/account', '/checkout'].includes(from.pathname) || from.pathname?.startsWith('/product/') || from.pathname?.startsWith('/policy/'));
   const destination = validFrom ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/';
   if (authLoading) return <div className="auth-loading" role="status"><Loader2 className="auth-spinner" /> Checking your account...</div>;
   if (recovering) return <Navigate to="/reset-password" replace />;

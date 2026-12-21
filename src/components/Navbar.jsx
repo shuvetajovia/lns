@@ -37,6 +37,18 @@ export const Navbar = () => {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const announcements = [
+    'Rooted in Nature • Inspired by Ayurveda',
+    'Free Royal Delivery above ₹999 • Code NATURE10 for 10% OFF',
+    'Pure Heirloom Grains & Wood-Pressed Tailams'
+  ];
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAnnouncementIndex(prev => (prev + 1) % announcements.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [announcements.length]);
 
   const { isAdmin } = useAuth();
 
@@ -66,12 +78,23 @@ export const Navbar = () => {
 
   return (
     <>
-      {/* 1. Announcement Bar — Slim Burgundy with Warm Ivory Text */}
+      {/* 1. Announcement Bar — Slim Burgundy with Rotating Messages */}
       <div className="mn-announcement-bar">
         <div className="mn-announcement-content">
-          <span>Rooted in Nature • Inspired by Ayurveda</span>
-          <span style={{ opacity: 0.5 }}>|</span>
-          <span className="mn-announcement-gold">Pure Ayurvedic Herbs & Heritage Grains</span>
+          <div className="mn-announcement-rotator" aria-live="polite">
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={announcementIndex}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.3 }}
+                className="mn-announcement-gold"
+              >
+                {announcements[announcementIndex]}
+              </motion.span>
+            </AnimatePresence>
+          </div>
           <span style={{ opacity: 0.5 }}>|</span>
           <button
             onClick={() => setIsPincodeModalOpen(true)}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, ShoppingBag, Plus, Minus, ImageOff } from 'lucide-react';
+import { Heart, ShoppingBag, Plus, Minus, ImageOff, Eye } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { motion } from 'framer-motion';
 const formatPrice = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
@@ -13,7 +13,9 @@ export const ProductCard = ({ product }) => {
     cart,
     updateCartQty,
     toggleWishlist,
-    isInWishlist
+    isInWishlist,
+    setQuickViewProduct,
+    recordRecentlyViewed
   } = useShop();
 
   const isOutOfStock = Boolean(product.isOutOfStock || (product.stock !== undefined && product.stock <= 0));
@@ -75,22 +77,38 @@ export const ProductCard = ({ product }) => {
           )}
         </div>
 
-        {/* Wishlist Heart Toggle */}
-        <button
-          className={`mn-prod-wishlist-btn ${isFavorite ? 'active' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product);
-          }}
-          title={isFavorite ? "Remove from Saved" : "Save to Favorites"}
-          aria-label="Save to Wishlist"
-        >
-          <Heart
-            size={18}
-            fill={isFavorite ? "var(--color-burgundy)" : "none"}
-            color={isFavorite ? "var(--color-burgundy)" : "#6b5548"}
-          />
-        </button>
+        {/* Quick View & Wishlist Buttons */}
+        <div className="mn-prod-card-floating-actions">
+          <button
+            type="button"
+            className="mn-prod-wishlist-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              recordRecentlyViewed(product.id);
+              setQuickViewProduct(product);
+            }}
+            title={`Quick view ${product.name}`}
+            aria-label={`Quick view ${product.name}`}
+          >
+            <Eye size={17} color="#6b5548" />
+          </button>
+          <button
+            type="button"
+            className={`mn-prod-wishlist-btn ${isFavorite ? 'active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(product);
+            }}
+            title={isFavorite ? "Remove from Saved" : "Save to Favorites"}
+            aria-label="Save to Wishlist"
+          >
+            <Heart
+              size={18}
+              fill={isFavorite ? "var(--color-burgundy)" : "none"}
+              color={isFavorite ? "var(--color-burgundy)" : "#6b5548"}
+            />
+          </button>
+        </div>
       </div>
 
       {/* Card Body */}

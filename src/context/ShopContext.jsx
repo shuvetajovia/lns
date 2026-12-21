@@ -218,8 +218,21 @@ const CustomerShopProvider = ({ children }) => {
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isPincodeModalOpen, setIsPincodeModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState(() => readStorage(storageKey('recent'), []));
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+
+  const recordRecentlyViewed = (productId) => {
+    const id = Number(productId);
+    if (!Number.isFinite(id)) return;
+    setRecentlyViewedIds(prev => {
+      if (prev[0] === id) return prev;
+      const next = [id, ...prev.filter(item => item !== id)].slice(0, 6);
+      try { localStorage.setItem(storageKey('recent'), JSON.stringify(next)); } catch { /* Keep in memory. */ }
+      return next;
+    });
+  };
 
   // Toast Notification System
   const [toast, setToast] = useState({ show: false, message: "", type: "success" });
@@ -378,6 +391,10 @@ const CustomerShopProvider = ({ children }) => {
         setIsPincodeModalOpen,
         isAuthModalOpen,
         setIsAuthModalOpen,
+        quickViewProduct,
+        setQuickViewProduct,
+        recentlyViewedIds,
+        recordRecentlyViewed,
         searchQuery,
         setSearchQuery,
         selectedCategory,

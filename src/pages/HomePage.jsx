@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Crown,
   Sparkles,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
   ShieldCheck,
   Leaf,
   Wheat,
@@ -16,7 +20,54 @@ import {
 import { useShop } from '../context/ShopContext';
 import { ProductCard } from '../components/ProductCard';
 import { AYURVEDA_STORY, INGREDIENT_SPOTLIGHT } from '../data/products';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const HERO_SLIDES = [
+  {
+    tag: 'The Royal Ayurvedic Apothecary',
+    headlineTop: "Nature's Wisdom.",
+    headlineAccent: "India's Timeless Tradition.",
+    subtext: 'Discover thoughtfully sourced natural essentials inspired by the ancient wisdom of Ayurveda. Sourced directly from heirloom seed conservators and traditional wooden mills in Tamil Nadu.',
+    ctaLabel: 'Shop the Collection',
+    ctaPath: '/shop',
+    image: 'https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&q=80&w=1000',
+    imageAlt: 'Ayurvedic herbs, brass bowl, turmeric and natural apothecary ingredients',
+    badgeTitle: 'Kanchipuram Heritage',
+    badgeSubtitle: 'Handcrafted in Small Batches'
+  },
+  {
+    tag: 'Heirloom Paddy & Millets',
+    headlineTop: 'Unpolished Native Grains.',
+    headlineAccent: 'Nourishment From Roots.',
+    subtext: 'Karuppu Kavuni, Mappillai Samba, and ancient rainfed millets milled with zero bleaching. Enjoy Free Royal Delivery above ₹999 or apply code NATURE10.',
+    ctaLabel: 'Explore Heritage Rice',
+    ctaPath: '/shop?cat=heritage-rice',
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=1000',
+    imageAlt: 'Unpolished traditional heritage rice grains',
+    badgeTitle: '100% Unpolished',
+    badgeSubtitle: 'Natural Bran Preserved'
+  },
+  {
+    tag: 'Cold-Pressed & Forest Harvest',
+    headlineTop: 'Pure Wood-Pressed Oils.',
+    headlineAccent: 'Raw Palm & Wild Honey.',
+    subtext: 'Traditional Mara Chekku sesame and coconut oils alongside chemical-free palm jaggery and wild forest honey for everyday wellness.',
+    ctaLabel: 'Browse Oils & Sweeteners',
+    ctaPath: '/shop?cat=cold-pressed-oils',
+    image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&q=80&w=1000',
+    imageAlt: 'Cold-pressed wooden mill oil bottles and botanicals',
+    badgeTitle: 'Mara Chekku Pure',
+    badgeSubtitle: 'Zero Refined Solvents'
+  }
+];
+
+const COLLECTION_TABS = [
+  { id: 'all', label: 'All Featured' },
+  { id: 'heritage-rice', label: 'Heritage Rice' },
+  { id: 'ancient-millets', label: 'Ancient Millets' },
+  { id: 'native-sweeteners', label: 'Native Sweeteners' },
+  { id: 'cold-pressed-oils', label: 'Cold Pressed Oils' }
+];
 
 export const HomePage = () => {
   const navigate = useNavigate();
@@ -26,132 +77,198 @@ export const HomePage = () => {
     deliveryPincode,
     pincodeDistrict,
     setIsPincodeModalOpen,
+    recentlyViewedIds,
   } = useShop();
 
-  const featuredProducts = products.slice(0, 6);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [activeCollectionTab, setActiveCollectionTab] = useState('all');
+
+  useEffect(() => {
+    if (heroPaused) return undefined;
+    const timer = setInterval(() => {
+      setHeroIndex(prev => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [heroPaused]);
+
+  const activeSlide = HERO_SLIDES[heroIndex];
+  const featuredProducts = (activeCollectionTab === 'all'
+    ? products
+    : products.filter(p => p.categoryId === activeCollectionTab)
+  ).slice(0, 6);
+  const recentlyViewedProducts = recentlyViewedIds
+    .map(id => products.find(p => p.id === id))
+    .filter(Boolean)
+    .slice(0, 4);
 
   return (
     <div className="mn-homepage">
 
       {/* ===================================================================
-          1. HERO SECTION (SPLIT LAYOUT WITH BOTANICAL ROYALTY AESTHETIC)
+          1. HERO CAROUSEL (COMPACT CROSS-FADE & ZOOM WITH PAUSE CONTROL)
           =================================================================== */}
-      <section className="mn-hero">
+      <section className="mn-hero" aria-roledescription="carousel" aria-label="Featured collections">
         <div className="mn-container">
-          <div className="mn-hero-grid">
-
-            {/* Left Content */}
+          <AnimatePresence mode="wait">
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
+              key={heroIndex}
+              className="mn-hero-grid"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.4 }}
             >
-              <div className="mn-hero-tag">
-                <Crown size={14} color="#c5a15b" />
-                <span>The Royal Ayurvedic Apothecary</span>
-              </div>
 
-              <h1 className="mn-hero-headline">
-                Nature's Wisdom. <br />
-                <em>India's Timeless Tradition.</em>
-              </h1>
-
-              <p className="mn-hero-subtext">
-                Discover thoughtfully sourced natural essentials inspired by the ancient wisdom of Ayurveda. Sourced directly from heirloom seed conservators and traditional wooden mills in Tamil Nadu.
-              </p>
-
-              {/* CTAs */}
-              <div className="mn-hero-cta-group">
-                <button
-                  className="mn-btn mn-btn-burgundy"
-                  onClick={() => navigate('/shop')}
-                >
-                  <span>Shop the Collection</span>
-                  <ArrowRight size={16} />
-                </button>
-
-                <button
-                  className="mn-btn mn-btn-gold-outline"
-                  onClick={() => {
-                    const el = document.getElementById('story');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  <span>Discover Our Story</span>
-                </button>
-              </div>
-
-              {/* Trust Pillars Underneath */}
-              <div className="mn-hero-pillars">
-                <div className="mn-pillar-item">
-                  <div className="mn-pillar-icon">
-                    <Leaf size={16} />
-                  </div>
-                  <div className="mn-pillar-text">
-                    100% Traditional<br />Native Grains
-                  </div>
+              {/* Left Content */}
+              <div>
+                <div className="mn-hero-tag">
+                  <Crown size={14} color="#c5a15b" />
+                  <span>{activeSlide.tag}</span>
                 </div>
 
-                <div className="mn-pillar-item">
-                  <div className="mn-pillar-icon">
-                    <Droplets size={16} />
-                  </div>
-                  <div className="mn-pillar-text">
-                    Wood-Pressed<br />Pure Tailams
-                  </div>
+                <h1 className="mn-hero-headline">
+                  {activeSlide.headlineTop} <br />
+                  <em>{activeSlide.headlineAccent}</em>
+                </h1>
+
+                <p className="mn-hero-subtext">
+                  {activeSlide.subtext}
+                </p>
+
+                {/* CTAs */}
+                <div className="mn-hero-cta-group">
+                  <button
+                    className="mn-btn mn-btn-burgundy"
+                    onClick={() => navigate(activeSlide.ctaPath)}
+                  >
+                    <span>{activeSlide.ctaLabel}</span>
+                    <ArrowRight size={16} />
+                  </button>
+
+                  <button
+                    className="mn-btn mn-btn-gold-outline"
+                    onClick={() => {
+                      const el = document.getElementById('story');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    <span>Discover Our Story</span>
+                  </button>
                 </div>
 
-                <div className="mn-pillar-item">
-                  <div className="mn-pillar-icon">
-                    <ShieldCheck size={16} />
+                {/* Trust Pillars Underneath */}
+                <div className="mn-hero-pillars">
+                  <div className="mn-pillar-item">
+                    <div className="mn-pillar-icon">
+                      <Leaf size={16} />
+                    </div>
+                    <div className="mn-pillar-text">
+                      100% Traditional<br />Native Grains
+                    </div>
                   </div>
-                  <div className="mn-pillar-text">
-                    Zero Sulphur<br />Unpolished Bran
+
+                  <div className="mn-pillar-item">
+                    <div className="mn-pillar-icon">
+                      <Droplets size={16} />
+                    </div>
+                    <div className="mn-pillar-text">
+                      Wood-Pressed<br />Pure Tailams
+                    </div>
+                  </div>
+
+                  <div className="mn-pillar-item">
+                    <div className="mn-pillar-icon">
+                      <ShieldCheck size={16} />
+                    </div>
+                    <div className="mn-pillar-text">
+                      Zero Sulphur<br />Unpolished Bran
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Right Visual: Premium Still Life of Ayurvedic Herbs & Vessels */}
+              <div className="mn-hero-visual">
+                <div className="mn-hero-frame">
+                  <motion.img
+                    key={`img-${heroIndex}`}
+                    initial={{ scale: 1.04, opacity: 0.85 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.6 }}
+                    src={activeSlide.image}
+                    alt={activeSlide.imageAlt}
+                  />
+
+                  {/* Floating Heritage Badge */}
+                  <div className="mn-hero-floating-card">
+                    <div style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '50%',
+                      background: 'var(--color-burgundy)',
+                      color: 'var(--color-gold-light)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '1px solid var(--color-gold)'
+                    }}>
+                      <Crown size={19} />
+                    </div>
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1rem', fontWeight: 700, color: 'var(--color-deep-brown)' }}>
+                        {activeSlide.badgeTitle}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--color-forest)', fontWeight: 600 }}>
+                        {activeSlide.badgeSubtitle}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </motion.div>
+          </AnimatePresence>
 
-            {/* Right Visual: Premium Still Life of Ayurvedic Herbs & Vessels */}
-            <motion.div
-              className="mn-hero-visual"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
+          {/* Carousel Controls (Prev / Dots / Pause-Play / Next) */}
+          <div className="mn-hero-controls">
+            <button
+              type="button"
+              className="mn-hero-ctrl-btn"
+              aria-label="Previous slide"
+              onClick={() => setHeroIndex(prev => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
             >
-              <div className="mn-hero-frame">
-                <img
-                  src="https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&q=80&w=1000"
-                  alt="Ayurvedic herbs, brass bowl, turmeric and natural apothecary ingredients"
+              <ChevronLeft size={16} />
+            </button>
+            <div className="mn-hero-dots" role="tablist" aria-label="Hero slides">
+              {HERO_SLIDES.map((slide, idx) => (
+                <button
+                  type="button"
+                  key={slide.tag}
+                  role="tab"
+                  aria-selected={heroIndex === idx}
+                  aria-label={`Slide ${idx + 1}: ${slide.tag}`}
+                  className={`mn-hero-dot ${heroIndex === idx ? 'active' : ''}`}
+                  onClick={() => setHeroIndex(idx)}
                 />
-
-                {/* Floating Heritage Badge */}
-                <div className="mn-hero-floating-card">
-                  <div style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    background: 'var(--color-burgundy)',
-                    color: 'var(--color-gold-light)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid var(--color-gold)'
-                  }}>
-                    <Crown size={19} />
-                  </div>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1rem', fontWeight: 700, color: 'var(--color-deep-brown)' }}>
-                      Kanchipuram Heritage
-                    </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--color-forest)', fontWeight: 600 }}>
-                      Handcrafted in Small Batches
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
+              ))}
+            </div>
+            <button
+              type="button"
+              className="mn-hero-ctrl-btn"
+              aria-label={heroPaused ? 'Play hero slideshow' : 'Pause hero slideshow'}
+              onClick={() => setHeroPaused(p => !p)}
+            >
+              {heroPaused ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+            <button
+              type="button"
+              className="mn-hero-ctrl-btn"
+              aria-label="Next slide"
+              onClick={() => setHeroIndex(prev => (prev + 1) % HERO_SLIDES.length)}
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         </div>
       </section>
@@ -213,11 +330,35 @@ export const HomePage = () => {
             </p>
           </div>
 
-          <div className="mn-products-grid">
-            {featuredProducts.map(product => (
-              <ProductCard key={product.id} product={product} />
+          <div className="mn-collection-tabs" role="tablist" aria-label="Filter homepage collection">
+            {COLLECTION_TABS.map(tab => (
+              <button
+                type="button"
+                key={tab.id}
+                role="tab"
+                aria-selected={activeCollectionTab === tab.id}
+                className={`mn-collection-tab ${activeCollectionTab === tab.id ? 'active' : ''}`}
+                onClick={() => setActiveCollectionTab(tab.id)}
+              >
+                {tab.label}
+              </button>
             ))}
           </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeCollectionTab}
+              className="mn-products-grid"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22 }}
+            >
+              {featuredProducts.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </motion.div>
+          </AnimatePresence>
 
           <div style={{ textAlign: 'center', marginTop: '3.5rem' }}>
             <button
@@ -231,6 +372,25 @@ export const HomePage = () => {
 
         </div>
       </section>
+
+      {/* ===================================================================
+          3B. RECENTLY VIEWED PRODUCTS (WHEN AVAILABLE)
+          =================================================================== */}
+      {recentlyViewedProducts.length > 0 && (
+        <section className="mn-products-section" style={{ paddingTop: 0 }}>
+          <div className="mn-container">
+            <div className="mn-section-header">
+              <span className="mn-section-subtitle">Continue Exploring</span>
+              <h2 className="mn-section-title">Recently Viewed Formulations</h2>
+            </div>
+            <div className="mn-products-grid">
+              {recentlyViewedProducts.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ===================================================================
           4. BRAND STORY SECTION (FOREST GREEN WITH GOLD BOTANICAL ACCENTS)

@@ -28,7 +28,9 @@ const ProductDetails = () => {
     pincodeDistrict,
     isPincodeValid,
     setIsPincodeModalOpen,
-    setIsCartOpen
+    setIsCartOpen,
+    recentlyViewedIds,
+    recordRecentlyViewed
   } = useShop();
 
   const product = products.find(p => p.id === parseInt(id));
@@ -40,6 +42,7 @@ const ProductDetails = () => {
 
   React.useEffect(() => {
     setSelectedImage(product?.image); setSelectedVariant(product?.variants?.[0] || null); setQuantity(1);
+    if (product?.id) recordRecentlyViewed(product.id);
   }, [product]);
   if (isLoadingProducts) return <p className="mn-service-message" role="status">Loading product...</p>;
   // If not found
@@ -66,6 +69,11 @@ const ProductDetails = () => {
   const relatedProducts = products
     .filter(p => p.id !== product.id && p.categoryId === product.categoryId)
     .slice(0, 3);
+  const recentlyViewedProducts = recentlyViewedIds
+    .filter(recentId => recentId !== product.id)
+    .map(recentId => products.find(p => p.id === recentId))
+    .filter(Boolean)
+    .slice(0, 4);
 
   const handleAddToCart = () => {
     addToCart(product, quantity, selectedVariant);
@@ -502,7 +510,7 @@ const ProductDetails = () => {
 
         {/* Related Formulations */}
         {relatedProducts.length > 0 && (
-          <div>
+          <div style={{ marginBottom: recentlyViewedProducts.length > 0 ? '4rem' : 0 }}>
             <div className="mn-section-header">
               <span className="mn-section-subtitle">Complementary Harvests</span>
               <h2 className="mn-section-title">Related Ayurvedic Formulations</h2>
@@ -510,6 +518,21 @@ const ProductDetails = () => {
             <div className="mn-products-grid">
               {relatedProducts.map(rel => (
                 <ProductCard key={rel.id} product={rel} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Recently Viewed Formulations */}
+        {recentlyViewedProducts.length > 0 && (
+          <div>
+            <div className="mn-section-header">
+              <span className="mn-section-subtitle">Continue Exploring</span>
+              <h2 className="mn-section-title">Recently Viewed Formulations</h2>
+            </div>
+            <div className="mn-products-grid">
+              {recentlyViewedProducts.map(item => (
+                <ProductCard key={item.id} product={item} />
               ))}
             </div>
           </div>

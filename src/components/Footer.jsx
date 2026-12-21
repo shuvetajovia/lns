@@ -185,6 +185,18 @@ export const Footer = () => {
                   Delivery to selected Tamil Nadu districts
                 </span>
               </li>
+              <li>
+                <Link to="/policy/shipping" className="mn-footer-link">Shipping Policy</Link>
+              </li>
+              <li>
+                <Link to="/policy/returns" className="mn-footer-link">Cancellation & Refund Policy</Link>
+              </li>
+              <li>
+                <Link to="/policy/privacy" className="mn-footer-link">Privacy Policy</Link>
+              </li>
+              <li>
+                <Link to="/policy/terms" className="mn-footer-link">Terms of Service</Link>
+              </li>
             </ul>
           </div>
 
