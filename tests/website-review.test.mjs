@@ -6,6 +6,8 @@ import { validateAddress, deliveryLocation } from '../src/lib/address.js';
 const pins=JSON.parse(await readFile(new URL('../src/data/deliveryPincodes.json',import.meta.url),'utf8'));
 test('PIN lookup and address matching reject mismatched and inactive delivery districts',()=>{
   assert.equal(deliveryLocation('627004',['Tirunelveli'],pins).district,'Tirunelveli');
+  assert.equal(deliveryLocation('600019',['Thiruvallur'],pins).district,'Thiruvallur');
+  validateAddress({doorNo:'1',street:'Street',pincode:'600019',district:'Thiruvallur'},['Thiruvallur'],pins);
   assert.throws(()=>validateAddress({doorNo:'1',street:'Street',pincode:'627004',district:'Chennai'},['Chennai','Tirunelveli'],pins),/belongs to Tirunelveli/);
   assert.throws(()=>validateAddress({pincode:'627004',district:'Tirunelveli'},['Chennai'],pins),/unavailable/);
   assert.equal(deliveryLocation('600001x',['Chennai'],pins).valid,false);

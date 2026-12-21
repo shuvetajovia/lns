@@ -189,13 +189,15 @@ const ProductDetails = () => {
                 ₹{currentPrice}
               </span>
               {currentOldPrice > currentPrice && (
-                <span style={{ fontSize: '1.15rem', color: 'var(--color-brown-muted)', textDecoration: 'line-through' }}>
-                  ₹{currentOldPrice}
-                </span>
+                <>
+                  <span style={{ fontSize: '1.15rem', color: 'var(--color-brown-muted)', textDecoration: 'line-through' }}>
+                    ₹{currentOldPrice}
+                  </span>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-forest-dark)', fontWeight: 700, background: 'var(--color-forest-soft)', padding: '2px 8px', borderRadius: '4px' }}>
+                    Save ₹{currentOldPrice - currentPrice} ({Math.round(((currentOldPrice - currentPrice) / currentOldPrice) * 100)}% OFF)
+                  </span>
+                </>
               )}
-              <span style={{ fontSize: '0.82rem', color: 'var(--color-forest-dark)', fontWeight: 700, background: 'var(--color-forest-soft)', padding: '2px 8px', borderRadius: '4px' }}>
-                Save ₹{currentOldPrice - currentPrice} (Inclusive of all duties)
-              </span>
             </div>
 
             {/* Short Ayurvedic Description */}

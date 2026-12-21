@@ -19,6 +19,7 @@ import { useShop } from '../context/ShopContext';
 import { CloudService } from '../CloudService';
 import { Link } from 'react-router-dom';
 import deliveryPincodes from '../data/deliveryPincodes.json';
+import { canonicalDistrict } from '../lib/address';
 
 const deliveryDistricts = [...new Set(Object.values(deliveryPincodes))]
   .sort().map(name => name.charAt(0) + name.slice(1).toLowerCase());
@@ -61,7 +62,7 @@ export const AdminPage = () => {
   const [zoneSaving, setZoneSaving] = useState(false);
   const [zoneError, setZoneError] = useState('');
   const [zoneNotice, setZoneNotice] = useState('');
-  const availableDistricts = deliveryDistricts.filter(name => !zones.some(zone => zone.district.toLowerCase() === name.toLowerCase()));
+  const availableDistricts = deliveryDistricts.filter(name => !zones.some(zone => canonicalDistrict(zone.district) === canonicalDistrict(name)));
 
   // Load orders & zones
   useEffect(() => {
