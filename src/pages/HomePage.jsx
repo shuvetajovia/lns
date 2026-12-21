@@ -266,9 +266,9 @@ export const HomePage = () => {
                 <button
                   className="mn-btn mn-btn-gold-outline"
                   style={{ borderColor: 'var(--color-gold)', color: '#ffffff' }}
-                  onClick={() => navigate('/about')}
+                  onClick={() => navigate('/shop')}
                 >
-                  <span>Read the Full Heritage Chronicle</span>
+                  <span>Explore Our Collection</span>
                   <ArrowRight size={16} />
                 </button>
               </div>

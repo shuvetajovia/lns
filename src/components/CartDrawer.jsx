@@ -308,7 +308,7 @@ export const CartDrawer = () => {
                   </div>
                 </div>
 
-                {/* Primary Button: Proceed to Checkout with Razorpay */}
+                {/* Primary Button: Proceed to Checkout */}
                 <button
                   className="mn-btn mn-btn-burgundy"
                   style={{ width: '100%', padding: '0.85rem' }}
@@ -318,9 +318,9 @@ export const CartDrawer = () => {
                   <ArrowRight size={16} />
                 </button>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '0.8rem', fontSize: '0.74rem', color: 'var(--color-brown-muted)' }}>
-                  <ShieldCheck size={14} color="#344b35" />
-                  <span>Verified 100% Secure via <strong>Razorpay</strong> Gateway</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '0.8rem', fontSize: '0.74rem', color: 'var(--color-brown-muted)', textAlign: 'center' }}>
+                  <ShieldCheck size={14} color="#344b35" style={{ flexShrink: 0 }} />
+                  <span>Tamil Nadu Delivery · Support: +91 93600 13709 (Online payments awaiting setup)</span>
                 </div>
 
               </div>

@@ -19,6 +19,9 @@ export const ProductCard = ({ product }) => {
   const isOutOfStock = Boolean(product.isOutOfStock || (product.stock !== undefined && product.stock <= 0));
   const isFavorite = isInWishlist(product.id);
   const cartItem = cart.find(item => item.id === product.id && (!item.variantWeight || item.variantWeight === product.weight));
+  const discountPct = product.oldPrice > product.price ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100) : 0;
+  const discountBadge = product.discount || (discountPct > 0 ? `${discountPct}% OFF` : '');
+  const weightUnitLabel = /(ml|l)$/i.test((product.weight || '').trim()) ? 'Volume' : 'Net wt.';
 
   const handleCardClick = () => {
     navigate(`/product/${product.id}`);
@@ -63,9 +66,9 @@ export const ProductCard = ({ product }) => {
                   {product.badge}
                 </span>
               )}
-              {product.discount && (
+              {discountBadge && (
                 <span className="mn-badge mn-badge-gold">
-                  {product.discount}
+                  {discountBadge}
                 </span>
               )}
             </>
@@ -126,13 +129,11 @@ export const ProductCard = ({ product }) => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '0.74rem', color: 'var(--color-brown-muted)', fontWeight: 600 }}>
-                Vol: {product.weight}
+                {weightUnitLabel}: {product.weight}
               </span>
-              {!isOutOfStock && product.stock > 0 && product.stock <= 5 && (
-                <span style={{ fontSize: '0.68rem', color: '#b91c1c', fontWeight: 800 }}>
-                  Only {product.stock} left!
-                </span>
-              )}
+              <span style={{ fontSize: '0.68rem', color: '#b91c1c', fontWeight: 800, minHeight: '1.15em' }}>
+                {!isOutOfStock && product.stock > 0 && product.stock <= 5 ? `Only ${product.stock} left!` : ''}
+              </span>
             </div>
           </div>
 
