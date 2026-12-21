@@ -54,6 +54,7 @@ try {
   const waitPath = async path => { await page.waitForURL(url => url.hash === `#${path}`); };
   for (const path of ['/checkout', '/account', '/admin']) {
     await open(path); await waitPath('/login');
+    await page.getByRole('status').filter({ hasText: 'Authentication required' }).waitFor();
     await page.getByRole('navigation', { name: 'Account access' }).waitFor();
     assert.equal(await page.getByRole('navigation', { name: 'Account access' }).count(), 1);
     assert.equal(await page.locator('.mn-store-wrapper').count(), 0);

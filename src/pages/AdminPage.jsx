@@ -1216,7 +1216,7 @@ const ProductFormModal = ({ product, products, categories, onClose, onSave }) =>
         products.some(row => row.id !== product?.id && row.name.trim().toLowerCase() === name.toLowerCase())) {
       return setSaveError('A product with this name already exists.');
     }
-    if (weight !== product?.weight && (!/^[0-9]+(?:\.[0-9]+)?\s*(?:mg|g|kg|ml|l)$/i.test(weight) || parseFloat(weight) <= 0)) {
+    if (weight.length === 0 || !/^[0-9]+(?:\.[0-9]+)?\s*(?:mg|g|kg|ml|l)$/i.test(weight) || parseFloat(weight) <= 0) {
       return setSaveError('Enter a positive weight or volume such as 500g, 1kg, or 250ml.');
     }
     if (image !== product?.image && (!/^https?:\/\//i.test(image) || !URL.canParse(image))) {
@@ -1224,7 +1224,8 @@ const ProductFormModal = ({ product, products, categories, onClose, onSave }) =>
     }
     const price = Number(formData.price);
     const oldPrice = formData.oldPrice === '' || formData.oldPrice === null || formData.oldPrice === undefined ? 0 : Number(formData.oldPrice);
-    const stock = Number(formData.stock);
+    const rawStock = formData.stock;
+    const stock = rawStock === '' || rawStock === null || rawStock === undefined ? NaN : Number(rawStock);
     if (!Number.isFinite(price) || price <= 0) {
       return setSaveError('Enter a positive selling price.');
     }
@@ -1288,7 +1289,7 @@ const ProductFormModal = ({ product, products, categories, onClose, onSave }) =>
         </div>
 
         {/* Modal Body Form */}
-        <form className="mn-admin-product-form" onSubmit={handleSubmit} onChange={() => setSaveError('')} style={{ overflowY: 'auto', padding: '1.6rem', flex: 1 }}>
+        <form className="mn-admin-product-form" noValidate onSubmit={handleSubmit} onChange={() => setSaveError('')} style={{ overflowY: 'auto', padding: '1.6rem', flex: 1 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.2rem' }}>
 
             {/* English Name */}

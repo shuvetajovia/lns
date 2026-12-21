@@ -35,7 +35,7 @@ export const AYURVEDA_CATEGORIES = [
     name: "Essential Minerals", 
     subtitle: "84 Trace Mineral Salts",
     icon: "ShieldCheck",
-    image: "https://images.unsplash.com/photo-1610450531586-4ef35ef50ae3?auto=format&fit=crop&q=80&w=400"
+    image: "https://images.unsplash.com/photo-1559477882-f1a7c5931735?auto=format&fit=crop&q=80&w=400"
   },
   { 
     id: "forest-harvest", 
@@ -58,7 +58,7 @@ export const INGREDIENT_SPOTLIGHT = [
     id: "tulsi",
     name: "Tulsi (Holy Basil)",
     sanskrit: "Holy Basil • Queen of Herbs",
-    image: "https://images.unsplash.com/photo-1628172935277-c99ebbaadca5?auto=format&fit=crop&q=80&w=600",
+    image: "https://images.unsplash.com/photo-1566812459926-022460eb08ea?auto=format&fit=crop&q=80&w=600",
     description: "Revered in sacred texts as 'The Incomparable One', Tulsi pacifies Kapha and Vata doshas, bolsters respiratory immunity, and promotes mental tranquility.",
     benefits: ["Adaptogenic stress relief", "Purifies prana & respiration", "Rich in eugenol & antioxidants"]
   },
@@ -536,9 +536,9 @@ export const AYURVEDA_PRODUCTS = [
     oldPrice: 110,
     category: "Essential Minerals",
     categoryId: "essential-minerals",
-    image: "https://images.unsplash.com/photo-1610450531586-4ef35ef50ae3?auto=format&fit=crop&q=80&w=800",
+    image: "https://images.unsplash.com/photo-1559477882-f1a7c5931735?auto=format&fit=crop&q=80&w=800",
     gallery: [
-      "https://images.unsplash.com/photo-1610450531586-4ef35ef50ae3?auto=format&fit=crop&q=80&w=800"
+      "https://images.unsplash.com/photo-1559477882-f1a7c5931735?auto=format&fit=crop&q=80&w=800"
     ],
     weight: "500g",
     isNewArrival: true,
@@ -646,9 +646,9 @@ export const AYURVEDA_PRODUCTS = [
     oldPrice: 310,
     category: "Cold Pressed Oils",
     categoryId: "cold-pressed-oils",
-    image: "https://images.unsplash.com/photo-1608248597359-25255476a6d6?auto=format&fit=crop&q=80&w=800",
+    image: "https://images.unsplash.com/photo-1588413335367-e49d32c5b50b?auto=format&fit=crop&q=80&w=800",
     gallery: [
-      "https://images.unsplash.com/photo-1608248597359-25255476a6d6?auto=format&fit=crop&q=80&w=800"
+      "https://images.unsplash.com/photo-1588413335367-e49d32c5b50b?auto=format&fit=crop&q=80&w=800"
     ],
     weight: "500ml",
     isBestSeller: true,

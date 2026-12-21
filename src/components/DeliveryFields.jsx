@@ -9,8 +9,8 @@ export const DeliveryFields = ({ value, onChange, required = false }) => {
   const location = deliveryLocation(value.pincode, deliveryDistricts, pincodes);
   const mismatch = location.valid && value.district && value.district !== location.district;
   return <div className="mn-delivery-fields">
-    <label>Area / Locality<input name="locality" autoComplete="address-line2" maxLength={150} value={value.locality || ''} onChange={e => onChange({ ...value, locality: e.target.value })} /></label>
-    <label>Village / Town / City<input name="city" autoComplete="address-level2" maxLength={150} value={value.city || ''} onChange={e => onChange({ ...value, city: e.target.value })} /></label>
+    <label>Area / Locality<input name="locality" pattern=".*\S.*" title="Area or locality cannot contain only spaces." autoComplete="address-line2" maxLength={150} value={value.locality || ''} onChange={e => onChange({ ...value, locality: e.target.value })} /></label>
+    <label>Village / Town / City<input name="city" pattern=".*\S.*" title="Village, town, or city cannot contain only spaces." autoComplete="address-level2" maxLength={150} value={value.city || ''} onChange={e => onChange({ ...value, city: e.target.value })} /></label>
     <label>Pincode{required && ' *'}<input name="pincode" required={required} pattern="[0-9]{6}" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={value.pincode || ''} onChange={e => {
       const pincode = e.target.value.replace(/\D/g, '').slice(0, 6);
       const next = deliveryLocation(pincode, deliveryDistricts, pincodes);

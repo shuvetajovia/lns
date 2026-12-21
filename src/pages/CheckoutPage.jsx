@@ -67,9 +67,9 @@ export const CheckoutPage = () => {
       // Save address to user context
       try { await setUser(prev => ({
         ...prev,
-        name: formData.name,
-        phone: formData.phone,
-        email: formData.email,
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
         address: {
           doorNo: formData.doorNo.trim(),
           street: formData.street.trim(),
@@ -194,7 +194,7 @@ export const CheckoutPage = () => {
               </h2>
 
               <form onChange={() => setEditing(true)} className="mn-checkout-address-form" onSubmit={handleNextToSummary}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.2rem' }}>
+                <div className="mn-checkout-row-2" style={{ marginBottom: '1.2rem' }}>
                   <div>
                     <label htmlFor="checkout-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-deep-brown)', marginBottom: '4px' }}>
                       Full Name *
@@ -203,6 +203,8 @@ export const CheckoutPage = () => {
                       type="text"
                       id="checkout-name"
                       required
+                      pattern=".*\S.*"
+                      title="Full name cannot be empty or spaces only."
                       placeholder="e.g. Rukmini Vasanth"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -265,7 +267,7 @@ export const CheckoutPage = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1rem', marginBottom: '1.2rem' }}>
+                <div className="mn-checkout-row-address" style={{ marginBottom: '1.2rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-deep-brown)', marginBottom: '4px' }}>
                       Door / Flat No. *

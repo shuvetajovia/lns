@@ -182,6 +182,7 @@ export const LoginPage = () => {
         </nav>
         {authError && <div className="auth-message auth-error" role="alert">{authError}</div>}
         {sessionExpired && !registering && <p className="auth-message auth-notice" role="status">Your session expired after inactivity. Sign in again to continue.</p>}
+        {!registering && !sessionExpired && !authError && from?.pathname && <p className="auth-message auth-notice" role="status">Authentication required. Sign in to continue.</p>}
         {authUser && authError ? <div className="auth-retry">
           <button onClick={() => window.location.reload()}>Try again</button>
           <button onClick={() => signOut().catch(err => setError(err.message))}>Sign out</button>
